@@ -204,9 +204,11 @@ in Section 8.
   us-central1, global, and us; measured on the v1 model, same serving
   pattern). It serves only through its deployed endpoint
   `projects/917815040923/locations/us/endpoints/3106533764839243776`
-  with client location `us`. The Cloud Run backend still calls the v1
-  endpoint (`.../endpoints/514008491845746688`); the swap to v2 waits
-  on the v1-on-v4 comparison, running Nov 30, 2026.
+  with client location `us`. The Cloud Run backend now calls the v2
+  endpoint (`.../endpoints/3106533764839243776`, revision
+  cs663-gemini-service-00003-rms), swapped Nov 30, 2026 at 01:08 AM PT
+  after v2 won the v4 comparison, 210/235 = 89.36% against v1's
+  208/235 = 88.51%.
 - **Earlier model (v1):** tuning job A (1708100736908263424): created
   Oct 29, 2026, 11:56 PM PT; finished Oct 30, 4:53 PM PT (about 17 h).
   Tuned model resource:

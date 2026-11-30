@@ -1004,8 +1004,9 @@ def build():
             ["Code", "gemini-finetune/: build_jsonl.py, assemble_v4.py, upload_to_gcs.sh, test_tuned_model.py, evaluate.py; results in gemini-finetune/results/v4-eval-2026-11-30/"]]
     S.append(table(spec, [1.2, 5.6], "Model B specification (gemini-finetune/results/v4-eval-2026-11-30/, "
                                      "cloud-run-backend/index.js)."))
-    S.append(P("<b>Note:</b> the Cloud Run backend still calls the v1 endpoint (Job A); the swap to the v2 endpoint waits "
-               "on the v1-on-v4 comparison, running Nov 30, 2026."))
+    S.append(P("<b>Note:</b> the Cloud Run backend now serves the v2 endpoint (revision cs663-gemini-service-00003-rms); "
+               "TUNED_ENDPOINT is projects/917815040923/locations/us/endpoints/3106533764839243776, swapped Nov 30, 2026 "
+               "at 01:08 AM PT after v2 won the v4 comparison, 210/235 = 89.36% against v1's 208/235 = 88.51%."))
     S.append(P("<b>What the tuning taught.</b> The proposal planned to tune Gemini on whole training attempts (command, "
                "posture timeline, 3-5 crops and a JSON verdict). What was tuned is single-image posture classification on "
                "v4 (626 train images, job run Nov 29), because the tuning was done as the separate Gemini fine-tuning "

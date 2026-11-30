@@ -27,5 +27,7 @@ run printed them. They are **not** the full per-image eval outputs.
 
 Tuned endpoint evaluated:
 `projects/917815040923/locations/us/endpoints/3106533764839243776`.
-The Cloud Run backend still calls the v1 endpoint; the swap waits on
-the v1-on-v4 comparison (running Nov 30, 2026).
+The Cloud Run backend now calls the v2 endpoint (revision
+cs663-gemini-service-00003-rms), swapped Nov 30, 2026 at 01:08 AM PT
+after v2 won the v4 comparison, 210/235 = 89.36% against v1's
+208/235 = 88.51%.
