@@ -10,13 +10,22 @@ smoothed over.
 from the v1 design (1 fps, every frame a cloud call to tuned Gemini)
 to on-device inference: Model C and Model A now run on the phone and
 Gemini is off the per-frame path. That app lives in GitHub B
-(`cs663-project-2-app`), branch `app-three-model-integration`, which
-is pushed but **not yet merged to main**; its `README.md` and `eval/`
-hold the new results quoted here. The `android-app/` folder in this
+(`cs663-project-2-app`, repo 1). It was built on branch
+`app-three-model-integration` and merged to main on Nov 25, 2026
+(PR #1, merge commit 7dc8a20); its `README.md` and `eval/` hold the
+new results quoted here. The `android-app/` folder in this
 repository is an older copy of the v1 app. Passages below that
 describe v1 or the Nov 11 runs are kept and labelled as such. All
 on-device latency is from the **Android emulator, not a physical
 phone**; real-phone fps and latency come with the demo (issue #2).
+
+**Update, 2026-11-30 (Model B v2).** Model B was re-tuned on dataset
+v4 (job 2177832170381377536) and the backend has called the new v2
+endpoint since Nov 30 (Section 4). Every Model B result dated before
+Nov 30 in this document (the Nov 11 video evaluation, the seq06 live
+proof and the Nov 25 emulator runs) came from the **earlier v1
+endpoint (Job A, dataset v3), before the Nov 30 swap**, and is
+labelled that way where it appears.
 
 ## 1. System overview
 
@@ -86,13 +95,13 @@ phone.
 ### What the data is
 
 - **Dataset v3 — 171 images.** The original tuning set for the Gemini
-  fine-tune (Model B). Classes: sitting 35, standing 42, walking 37,
+  fine-tune (the earlier v1 Model B, Job A). Classes: sitting 35, standing 42, walking 37,
   lying down 57. Split by source: train 102 / validation 26 / test 43.
   Built Oct 26–27, 2026 from Wikimedia Commons videos (v1: 37 frames)
   plus Commons photos (v2: 110 examples; v3: 171).
 - **Dataset v4 — 1,000 images, exactly 250 per class.** The expanded
   set built Nov 10, 2026 to train Model A and to give evaluations a
-  larger held-out test set. Split by source: **train 626 / validation
+  larger held-out test set. Model B v2 was tuned on it on Nov 29. Split by source: **train 626 / validation
   139 / test 235**. Recorded in
   `gemini-finetune/real-data-v4/provenance.json` (title, Commons URL,
   licence, artist, uploader for every image); 483 distinct sources.
@@ -123,7 +132,20 @@ Rejected candidates are listed in `gemini-finetune/real-dataset.md`
 
 Splits are made **by source** — the video id or photo uploader a group
 of images came from — never by random shuffle. No source appears in
-two splits (verified from `provenance.json`: 0 source leaks). This is
+two splits (verified from `provenance.json`: no uploader or video id
+is in two splits). That does not rule out the same photo under two
+uploaders: a check of the v4 images found **4 cropped-copy pairs
+across splits**: the same photo, cropped differently, filed under two
+different uploaders:
+test `ph_cheep_sitting_001` vs train
+`ph_alexaner_patrikeev_sitting_001`; test
+`ph_justlettersandnumbers_standing_001` vs validation
+`ph_antoniok_standing_002`; test
+`ph_justlettersandnumbers_standing_002` vs validation
+`ph_matthallett_commonswiki_standing_001`; validation
+`ph_edumegina_sitting_001` vs train `ph_frei_sein_sitting_002`. So 3
+of the 235 test images have a cropped copy in train or validation. No
+test image is byte-identical to a train or validation image. This is
 **not** the same as splitting by verified dog identity: for
 open-source imagery the dog's identity cannot be verified, so the test
 set contains **unseen sources, not proven unseen dogs**. The updated
@@ -208,7 +230,10 @@ in Section 8.
   endpoint (`.../endpoints/3106533764839243776`, revision
   cs663-gemini-service-00003-rms), swapped Nov 30, 2026 at 01:08 AM PT
   after v2 won the v4 comparison, 210/235 = 89.36% against v1's
-  208/235 = 88.51%.
+  208/235 = 88.51%. The v1 figure is not a held-out score: 38 of the
+  235 v4 test images (32 from v3 train, 6 from v3 validation) are
+  byte-identical to images v1 was tuned or validated on. The base vs
+  v2 comparison below has no such overlap.
 - **Earlier model (v1):** tuning job A (1708100736908263424): created
   Oct 29, 2026, 11:56 PM PT; finished Oct 30, 4:53 PM PT (about 17 h).
   Tuned model resource:
@@ -233,7 +258,7 @@ sentence answers count as invalid):
 | Model | Accuracy | Per class |
 |---|---|---|
 | Base gemini-3.5-flash | 207/235 = **88.1%** (8 invalid, 0 API errors) | sitting 60/62, standing 48/49, walking 37/62, lying down 62/62 |
-| **Fine-tuned (Model B, v2)** | 210/235 = **89.4%** (2 invalid, 1 API error) | sitting 62/62, standing 48/49, walking 38/62, lying down 62/62 |
+| **Fine-tuned (Model B, v2)** | 210/235 = **89.4%** (1 invalid, 1 API error) | sitting 62/62, standing 48/49, walking 38/62, lying down 62/62 |
 
 The net gain is three images (+1.28 pp): sitting +2 (60/62 → 62/62)
 and walking +1 (37/62 → 38/62); standing is tied at 48/49 and lying
@@ -241,12 +266,17 @@ down at 62/62. Both models miss the same standing/walking pair: the
 tuned model reads walking as standing 20 times, the base 18 times.
 The tuned model's 2 non-answers are 1 invalid reply and 1 API error
 (a 429 RESOURCE_EXHAUSTED on record 18, a standing image, counted as
-incorrect and not retried). Full results (summary metrics):
+incorrect and not retried); the confusion matrix sums to 233 of 235,
+and the summary file's `invalid_count` of 2 includes the API error.
+The base model's 8 non-answers are all invalid replies (its matrix
+sums to 227). Wrong labels are 23 (tuned) vs 20 (base), so most of
+the +3 comes from fewer non-answers, not fewer wrong labels. Full
+results (summary metrics):
 `gemini-finetune/results/v4-eval-2026-11-30/`; the full per-image
 files are in Cloud Storage at
 `gs://cs663-dog-training-dog-data/results/v4-eval-2026-11-30/`.
-Earlier measurement (v3 test, 43 images, Oct 30, 2026): tuned 38/43
-= 88.4% vs base 37/43 = 86.0%; full per-image results:
+Earlier v1 model (dataset v3), before the Nov 30 swap (v3 test, 43
+images, Oct 30, 2026): tuned 38/43 = 88.4% vs base 37/43 = 86.0%; full per-image results:
 `gemini-finetune/results/tuned-results.md` and `base-results.md`.
 (For reference only: base `gemini-3-flash-preview`, the model the
 backend uses for feedback, scored 40/43 = 93.0% on the v3 43 images
@@ -315,7 +345,7 @@ is unreachable the verdict still shows, marked NOT CHECKED.
   reply is not valid JSON or the call fails, a built-in template tip
   is shown instead (`SequenceActivity.java`, `coachingPrompt`,
   `templateTip`).
-- **Measured on the emulator (Nov 25):** Model B calls took 2.7–4.8 s
+- **Measured on the emulator (Nov 25, earlier v1 endpoint):** Model B calls took 2.7–4.8 s
   each; coaching calls 3.1–8.4 s; coaching returned valid JSON every
   time in the four full attempts. Four attempts are too few to call
   the proposal's ≥95% valid-JSON target met (Section 9, row 12).
@@ -574,14 +604,14 @@ evaluation. It no longer describes the app.
 | Labels mode | 6 real-video sequences, human-verified labels | t = i/2 (stored 2 fps) | smooth_window 3, settle 2 s, break 1 s, uncertain timeout 3 s | **6/6 expected verdicts** |
 | Synthetic scenarios | 6 scenarios (`scenarios.json`) | t = i/2 (2 fps) | same | **6/6 expected verdicts** |
 | Video evaluation, Model A | All 111 stored frames through `model_a.keras` | **t = frame index (1 fps)** | same machine config | Attempt-level **5/6**, frame-level **82/111 (73.9%)** |
-| Video evaluation, tuned Gemini | All 111 stored frames through the live tuned endpoint | **t = frame index (1 fps)** | same machine config | Attempt-level **6/6**, frame-level **110/111 (99.1%)** |
+| Video evaluation, tuned Gemini (earlier v1 endpoint, Job A, before the Nov 30 swap) | All 111 stored frames through the live tuned endpoint | **t = frame index (1 fps)** | same machine config | Attempt-level **6/6**, frame-level **110/111 (99.1%)** |
 | Model A image test | v4 held-out test split | — | — | **74.9% (176/235)** |
 | Model B image test | v4 held-out test split | — | — | **Tuned 89.4% vs base 88.1% (235)** |
 | Model C+ | 60 v4 photos + 111 video frames | — | conf ≥0.25 | **81.7% / 58.6%** |
 | Java unit tests (Nov 25, GitHub B) | `SequenceSessionTest` | seconds | current Java rules | **21 tests** |
 | Model C accept rule (Nov 25, GitHub B `eval/model_c_recall.py`) | 111 clip frames, EfficientDet-Lite0 | — | dog/cat only vs widened rule | **61% → 96%** of frames |
 | Model A input (Nov 25, GitHub B `eval/model_a_crop_vs_full.py`) | v4 test split (235) + 111 clip frames | — | whole frame vs padded crop | **75.3% vs 68.5%**; clips **73.9% vs 62.2%** |
-| Full system on emulator (Nov 25, GitHub B) | 4 project clips + 1 constructed splice, replay mode | clip time, stored 2 fps | all three models, current Java rules | **3 SUCCESS + 1 EARLY_BREAK (splice), all VERIFIED by Model B; 1 Stand attempt never started** (below) |
+| Full system on emulator (Nov 25, GitHub B) | 4 project clips + 1 constructed splice, replay mode | clip time, stored 2 fps | all three models, current Java rules | **3 SUCCESS + 1 EARLY_BREAK (splice), all VERIFIED by Model B (earlier v1 endpoint); 1 Stand attempt never started** (below) |
 
 ### The two time bases — read this before quoting any verdict
 
@@ -621,7 +651,11 @@ seq03 frame_019, smoothed away) and cannot rescue a classifier wrong
 on every frame (Model A seq01: all 20 frames called sitting for a
 standing dog; seq06: all 7 called walking for a tail-wagging standing
 dog). The video evaluation's headline numbers are therefore attempt
-level — 5/6 for Model A, 6/6 for tuned — with frame level alongside.
+level — 5/6 for Model A, 6/6 for tuned (earlier v1 endpoint, Job A,
+before the Nov 30 swap) — with frame level alongside. These clips are
+not held out: for the v1 model all six source videos are in the v3
+training split, and for Model A (and Model B v2) the three lying-down
+source videos are in the v4 training split.
 
 ### Live latency
 
@@ -638,10 +672,12 @@ live camera reached only ~1.1–1.6 analysed fps (emulator CPU load,
 System UI ANRs), which says nothing about a phone. Real-phone fps and
 latency come with the demo (issue #2). The cloud steps now run after
 the verdict, not per frame: Model B 2.7–4.8 s per call, coaching
-3.1–8.4 s.
+3.1–8.4 s (Nov 25, earlier v1 endpoint). In the Nov 30 smoke test
+against the v2 endpoint, Model B took 6.4–6.8 s per frame and
+coaching 3.2 s.
 
-**Per-frame cloud path (v1, Nov 11 video evaluation).** The tuned
-live run made 111 calls in 384.5 s: **~3.5 s per frame**, 0 failed
+**Per-frame cloud path (v1, Nov 11 video evaluation, earlier v1
+endpoint).** The tuned live run made 111 calls in 384.5 s: **~3.5 s per frame**, 0 failed
 calls after retries, 0 unparseable replies. At a 1 fps sampling
 target the per-frame call took ~3.5 s, so the v1 sampler could not
 keep up in wall-clock time and its fixed-delay sampler skipped ticks —
@@ -674,7 +710,12 @@ the app.
 ### Full-system run on the emulator (Nov 25, GitHub B)
 
 All three models, from camera frame (replayed clip) to coaching tip,
-one attempt per row, same emulator setup as above:
+one attempt per row, same emulator setup as above. The Model B checks
+in this table came from the earlier v1 endpoint (Job A, dataset v3),
+before the Nov 30 swap. A Nov 30 emulator smoke test of the main build
+against the v2 endpoint (Stay lying down, seq05) gave SUCCESS, held
+5.0 s, Model B VERIFIED 2/2 at 6.4–6.8 s per frame, and a coaching tip
+in 3.2 s.
 
 | Clip | Command | Verdict | Timing | Model B check | On-device ms/frame (median / p90) |
 |---|---|---|---|---|---|
@@ -713,13 +754,13 @@ One row per deviation. "Proposal says" is the updated proposal;
 | 1 | Flutter mobile app (§4, §9) | Native Android app (Java; Camera2 in v1, CameraX now) | **Owner decision, Nov 11:** outcome over methodology — "we just want project done". The lab app was Android; a Flutter rebuild was not feasible here and adds no capability the rubric grades. |
 | 2 | Model A: 5 classes — Sit, Stand, Down, Jump, Undefined/Transition (§6) | 4 classes: sitting, standing, lying down, walking | No Jump images exist in the data (no Commons jump collection was built). Undefined is not a class; in the current app a Model A softmax below 0.65 becomes an unclear frame (row 6), which plays that role in the state machine. Walking is the 4th class from the original proposal and the data we have. |
 | 3 | Analyse ~5 frames/s (§3, §5.3) | Current app: ~5 fps cap (180 ms minimum frame interval), on-device. v1 (Nov 11): 1 frame/s | v1: each frame was a cloud call (~3.5 s measured), so 5 fps was impossible; the v1 1 fps mapping is kept in Section 7. On-device inference removed that limit. Real-phone fps is not yet measured (emulator live camera ~1.1–1.6 fps; demo, issue #2). |
-| 4 | First four stages run on the phone; Gemini called only after the attempt ends (§4) | Current app: detection, posture, smoothing and verdict all on the phone; Gemini only after the verdict, plus a READY tie-break before START when Model A is unsure for 2 s. v1: per-frame classification was a cloud call during the attempt | GitHub B branch `app-three-model-integration`, not yet merged to main. In v1 the tuned model lived in the cloud and Model A's TFLite export was not wired in. |
+| 4 | First four stages run on the phone; Gemini called only after the attempt ends (§4) | Current app: detection, posture, smoothing and verdict all on the phone; Gemini only after the verdict, plus a READY tie-break before START when Model A is unsure for 2 s. v1: per-frame classification was a cloud call during the attempt | GitHub B, built on branch `app-three-model-integration` and merged to main Nov 25 (PR #1). In v1 the tuned model lived in the cloud and Model A's TFLite export was not wired in. |
 | 5 | Smoothing: majority of last 5 confident predictions (§5.3) | Current Java app: majority of last 5 confident frames. v1 app and Python harness runs: majority of last 3 | v1 reason: at 1 fps a window of 5 would lag half of a 5 s stay. The time-based ~5 fps app uses the proposal's 5. |
 | 6 | Ignore classifications under 0.65 confidence as Undefined (§5.3) | Current app: applied — Model A softmax < 0.65 → unclear frame. v1: not applied | v1: the tuned endpoint returned text only — no confidence score to threshold. The Python code has a 0.6 threshold that never fires for text labels; it applied only in the Model A video run (softmax confidences). |
 | 7 | Dataset ~2,000 crops, half group-collected, split by dog identity, ≥2 fully unseen dogs (§8) | 1,000 images, all open-data, split by source | No group-collected dogs exist. Open-data dog identity is unverifiable, so the test set is unseen sources, not proven unseen dogs (Section 2). |
-| 8 | Model B: supervised-tuned Gemini 3.5 Flash on multimodal attempt examples — timeline + 3–5 crops + JSON contract (§7) | Model ID matches (gemini-3.5-flash fine-tune, Job v2, 2177832170381377536) but tuning data was single-image posture classification on v4 (626 train images); the JSON contract exists only in the runtime feedback step | The tuning exercise predates the updated proposal. The 180-scenario corpus is text-only synthetic, disclosed as such; the proposal says not to present synthetic text as image-based tuning data, and we do not. |
+| 8 | Model B: supervised-tuned Gemini 3.5 Flash on multimodal attempt examples — timeline + 3–5 crops + JSON contract (§7) | Model ID matches (gemini-3.5-flash fine-tune, Job v2, 2177832170381377536) but tuning data was single-image posture classification on v4 (626 train images); the JSON contract exists only in the runtime feedback step | The first tuning exercise (Job A) predates the updated proposal; the Nov 29 v4 re-tune kept the same single-image format because only 6 licensed clips exist, too few for attempt-level examples. The 180-scenario corpus is text-only synthetic, disclosed as such; the proposal says not to present synthetic text as image-based tuning data, and we do not. |
 | 9 | Model A macro-F1 ≥ 0.80 (§10) | Macro-F1 **0.744** | Missed. Reported honestly, as §10 itself requires ("report honest results if targets are missed"). Weakest class is standing (F1 0.674). |
-| 10 | Temporal attempt-level macro-F1 ≥ 0.85, false-break rate <5% (§10) | Not computed as F1 | Attempt-level verdicts are reported instead (labels mode 6/6; video 5/6 Model A, 6/6 tuned). No genuine break exists in the real clips, so a false-break rate cannot be measured on real video. |
+| 10 | Temporal attempt-level macro-F1 ≥ 0.85, false-break rate <5% (§10) | Not computed as F1 | Attempt-level verdicts are reported instead (labels mode 6/6; video 5/6 Model A, 6/6 tuned on the earlier v1 endpoint; the clips are not held out). No genuine break exists in the real clips, so a false-break rate cannot be measured on real video. |
 | 11 | Median live loop latency <300 ms at 5 fps (§10) | Current app, **emulator only**: on-device median 94–149 ms per frame over 4 attempts (p90 128–335 ms). v1: ~3.5 s per frame (cloud) | Under the target on the emulator; not measured on a physical phone (demo, issue #2). In v1, cloud classification dominated and the target was unreachable. |
 | 12 | Gemini valid JSON ≥ 95% (§10) | Valid JSON on all 4 full emulator attempts (Nov 25) | Too few attempts to call the target met; no physical-phone run yet. (v1: never measured.) |
 | 13 | EARLY_BREAK demonstrated on real attempts | Proven synthetically, plus one constructed splice of two real clips on the emulator (Nov 25) | No licensed real clip contains a genuine break; none was faked, and the splice is labelled as constructed. |
@@ -758,7 +799,7 @@ python3 build_scenarios.py                    # rebuilds scenarios.jsonl (seed 2
 ./rebuild-apk.sh                              # -> app/build/outputs/apk/debug/app-debug.apk
 
 # Current app + offline checks — GitHub B (cs663-project-2-app),
-# branch app-three-model-integration (not yet merged to main); run from its root
+# main branch (the three-model app was merged Nov 25, PR #1); run from its root
 (cd android-app && ./gradlew assembleDebug testDebugUnitTest) # APK + 21 SequenceSession tests
 python -m venv venv && venv/bin/pip install mediapipe ai-edge-litert pillow numpy
 venv/bin/python eval/model_c_recall.py \
@@ -769,14 +810,14 @@ venv/bin/python eval/model_a_crop_vs_full.py \
     android-app/app/src/main/assets/model_a_posture.tflite \
     ../cs663-project-2-vision
 
-# This report — report/
+# This report — docs/ (writes docs/CS663_Project2_Results_Report_Group5.pdf)
 ~/tfvenv/bin/python build_report.py
 ```
 
 ## 11. What was not verified
 
 - The app has never run on a physical phone. The current app (GitHub
-  B, not yet merged to main) has run end to end on the Android
+  B main) has run end to end on the Android
   emulator in replay mode on the project clips, with all three models
   and the live backend (Section 8); the emulator's live camera was
   checked only against its virtual scene, with no dog. Real fps, real
@@ -788,7 +829,9 @@ venv/bin/python eval/model_a_crop_vs_full.py \
   phone (proposal §10 asks for it). Measured so far: on-device
   per-frame time on the emulator (median 94–149 ms), and the v1
   per-frame cloud-call latency (~3.5 s) from the harness.
-- The Python reference state machine has not been updated to the
-  current Java rules (Section 7).
+- The Python reference state machine was updated to the current Java
+  rules on Nov 25 (commit 2116974; 42 tests pass, including the app's
+  21 tests ported one to one). It is a port, so it is only as faithful
+  as those tests; the Nov 11 rules are kept in `state_machine_nov11.py`.
 - Dog identity in the test sets is unverifiable (Section 2); the
   "unseen dog" claim the proposal asks for cannot be made.

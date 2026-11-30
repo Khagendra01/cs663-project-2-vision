@@ -1,58 +1,49 @@
-# CS663 Week 11 Lab — Cloud Run Backend
+# Cloud Run backend (copy; the current source is in the app repo)
 
-**Lab:** Lab Android Backend Integration to Tuned & Base Models
-**Canvas:** https://csueb.instructure.com/courses/57037/assignments/675845 — due Fri Nov 6, 2026, 11:00pm, 30 points
-**Lab guide:** `CS663_Lab_Android_Multi_Model_Cloud_Run_With_Deliverables.pdf` (11 pages, in the goal files folder)
-**Status (Oct 27, 2026): backend code is built and locally tested in mock mode. It is NOT deployed yet — see “What is still missing” below.**
+This folder is an older copy of the Cloud Run backend from the Week 11 lab.
+The backend the app uses, and its full README (endpoints, local run,
+deploy steps), is in the app repo (repo 1, GitHub B):
+https://github.com/Khagendra01/cs663-project-2-app, folder `cloud-run-backend/`.
 
-## What this is
+The code here (`index.js`, `deploy.sh`, `.env.example`) matches that copy,
+including the tuned-model default, so a deploy from either folder serves the
+same Model B.
 
-A Node.js + Express service, following lab guide §3, that the Android app calls over HTTPS:
+## What is deployed
+
+| Item | Value |
+|---|---|
+| Google Cloud project | `cs663-dog-training` (project number 917815040923) |
+| Cloud Run service | `cs663-gemini-service`, region `us-central1` |
+| Revision | `cs663-gemini-service-00003-rms` (serving since Nov 30, 2026) |
+| URL | https://cs663-gemini-service-917815040923.us-central1.run.app |
+| Tuned model (Model B v2) | endpoint `projects/917815040923/locations/us/endpoints/3106533764839243776`, client location `us`, tuning job 2177832170381377536, tuned on dataset v4 |
+| Base model (coaching, Model lab) | `gemini-3-flash-preview`, location `global` |
+| Credentials | Vertex AI through the service account's ADC; no API key is needed |
+
+The earlier v1 tuned endpoint (`.../endpoints/514008491845746688`, tuning job
+1708100736908263424, dataset v3) was the default before Nov 30, 2026. It is
+no longer the default anywhere in this code.
+
+## Endpoints
 
 | Endpoint | Model |
 |---|---|
-| `POST /api/gemini` (alias: `/api/base-gemini`) | Base Gemini — Gemini Developer API key, or Vertex AI |
-| `POST /api/fine-tuned-gemini` | Fine-tuned Gemini — Vertex AI / Agent Platform endpoint via Cloud Run ADC |
-| `GET /health` | Status: mock mode, whether base/tuned are configured |
-| `GET /` | Browser test page (pick an image + prompt, call both endpoints, compare results) |
+| `POST /api/gemini` (alias `/api/base-gemini`) | Base Gemini |
+| `POST /api/fine-tuned-gemini` | Fine-tuned Gemini (Model B v2) |
+| `GET /health` | Status, for example `{"status":"ok","mockMode":false,...}` |
+| `GET /` | Browser test page |
 
-Request body (both endpoints): `{ "prompt": "...", "imageBase64": "...", "mimeType": "image/jpeg" }`
-Response: `{ "text": "..." }`
-`mimeType` must be `image/jpeg`, `image/png`, or `image/webp`. A `data:` URI prefix on the image is stripped automatically. The Android client may send `text` instead of `prompt`.
+Request body: `{ "prompt": "...", "imageBase64": "...", "mimeType": "image/jpeg" }`.
+Response: `{ "text": "..." }`.
 
-## Run locally
+## Run or deploy
+
+`index.js` does not load a `.env` file. Export the variables listed in
+`.env.example` in your shell, then:
 
 ```sh
-cd cloud-run-backend
 npm install
-cp .env.example .env   # edit .env — never commit a real .env
-MOCK_MODE=true npm start
-# in another terminal:
-curl http://localhost:8080/health
+npm start          # local, PORT 8080
+./deploy.sh        # Cloud Run; defaults are the values in the table above
 ```
-
-Mock mode returns a clearly labelled stub (`mock: true`) so the Android client and the browser test page can be exercised before any real credentials exist. **Mock output is not a lab deliverable and must not be used in the demo video.**
-
-With real credentials (`.env` set, `MOCK_MODE=false`), the same server calls live Gemini. The tuned endpoint will return HTTP 503 until `GOOGLE_CLOUD_PROJECT` and `TUNED_ENDPOINT` are set — that is expected, not a bug.
-
-## Deploy to Cloud Run (template — not run yet)
-
-```sh
-PROJECT_ID=your-project TUNED_ENDPOINT=projects/.../endpoints/... ./deploy.sh
-```
-
-`deploy.sh` enables Cloud Run / Cloud Build / Artifact Registry / Vertex AI, creates a dedicated runtime service account (`cs663-gemini-runtime`, `roles/aiplatform.user`), and deploys from source with the AI Studio key as a Secret Manager secret. It refuses to run without `PROJECT_ID` and `TUNED_ENDPOINT`, because inventing those would deploy to the wrong project or a nonexistent model.
-
-## What is still missing for a real deployment
-
-1. **Your group Google Cloud project** — project ID, billing/educational credits enabled, and who owns it. No project ID is on record yet.
-2. **A Gemini Developer API key** (Google AI Studio) for the base model, to be stored in Secret Manager — not in chat, not in source. Alternatively, base Gemini can go through Vertex AI + ADC instead, which removes this key.
-3. **The tuned-model endpoint** — the full `projects/.../locations/.../endpoints/...` ID from the Oct 30 Gemini fine-tuning exercise. No training has launched yet (blocked on your review of the real v3 records and on your Google Cloud account), so this endpoint does not exist yet.
-4. **Access-control decision for a public URL** — the lab guide warns against deploying this as an unrestricted public paid-model proxy. Options it names: Firebase Authentication ID tokens validated by the backend (+ Firebase App Check), or a private Cloud Run service with an authorized caller. This is a group decision; the code deliberately does not assume one.
-5. **The submission itself** — the deployed service URL (deliverable 1) and the YouTube demo video showing the browser test page plus the Android app calling both endpoints (deliverable 2, next step after this backend).
-
-## Files
-
-- `index.js` — the service (adapted from lab guide §3.3, with the `/api/gemini` rename from §8, the alias, data-URI handling, and mock mode)
-- `public/index.html` — browser test page
-- `package.json`, `.env.example`, `.gitignore`, `deploy.sh`

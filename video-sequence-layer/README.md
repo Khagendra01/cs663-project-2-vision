@@ -45,7 +45,8 @@ live camera -> sample frames -> per-frame posture label
 `results/video_evaluation.md` (last section) and
 `results/video_evaluation_nov25.json`: the 6 real sequences re-judged
 from the stored predictions at real clip time (t = frame_index / 2).
-**No verdict changed**: Model A 5/6, tuned endpoint 6/6, labels mode
+**No verdict changed**: Model A 5/6, tuned endpoint 6/6 (stored
+predictions from the earlier v1 endpoint), labels mode
 6/6. Of the stored scenario verdicts, the app's rules agree with 4/6
 (`scenarios.json`) and 119/180 (Model B set); every difference is a Sit
 or Down row and comes from the reach-then-hold rule (with every command
@@ -63,15 +64,21 @@ Judged with the Nov 11 rules (now `--rules nov11`).
 - Synthetic scenarios: **6/6 match expected**, incl. EARLY_BREAK on the
   proposal's own stay example
 - **Live end-to-end**: seq06's frames sent to the deployed tuned Gemini
-  endpoint — all 7 classified "standing" — state machine verdict
-  UNCERTAIN/incomplete, matching expected. This is the same per-frame
-  call the Android app makes.
+  endpoint (the earlier v1 endpoint, before the Nov 30 swap) — all 7
+  classified "standing" — state machine verdict UNCERTAIN/incomplete,
+  matching expected. This was the per-frame call the v1 Android app
+  made; the current app runs Models C and A on the phone instead.
 - Sequences seq01 (standing), seq03 (walking), seq05 (lying down) were
   additionally spot-checked frame-by-frame on contact sheets when built.
 
 Labels mode validates the *judging pipeline* against human-verified
 frame labels. It is **not** a classifier accuracy number — classifier
-accuracy is the v3/v4 image evaluation (88.4% tuned on the v3 test set).
+accuracy is the image evaluation: Model B v2 (deployed since Nov 30,
+tuned on v4) 89.4% vs base 88.1% on the 235-image v4 test set, Model A
+74.9% on the same set. The earlier v1 Model B (dataset v3) scored 88.4%
+on the 43-image v3 test set. The six clips are not held-out data for
+the classifiers: their source videos are in the training splits (all
+six in v3, the three lying-down ones in v4).
 
 ## Rules the machine enforces (and why)
 
