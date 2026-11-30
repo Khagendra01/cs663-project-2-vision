@@ -209,6 +209,22 @@ in Section 8.
   cs663-gemini-service-00003-rms), swapped Nov 30, 2026 at 01:08 AM PT
   after v2 won the v4 comparison, 210/235 = 89.36% against v1's
   208/235 = 88.51%.
+- **Multimodal fine-tune (v3, Nov 30, 2026):** tuning job
+  4661016509550690304 (same project, region `us-central1`):
+  created Nov 30, 12:35 PM PT; finished 12:55 PM PT (about 20 min).
+  Tuned model resource:
+  `projects/917815040923/locations/us/models/5626755153190191104@1`.
+  One epoch, learning-rate multiplier 1.0, adapter size 4, 897,573
+  billable tokens, about $9. Trained on 62 attempt examples from the
+  YouTube attempt dataset (see the attempt evaluation below): each
+  example is one full attempt, 6-15 frames at 1 fps plus the attempt
+  prompt, and the reply is a verdict with a time and coaching advice.
+  This is the multimodal attempt format proposal §7 asks for, and the
+  first Model B tune trained on it. It serves through its endpoint
+  `projects/917815040923/locations/us/endpoints/4234122521542131712`
+  with client location `us`, the same pattern as v2. The backend does
+  **not** call it: the app's live mode sends single frames, and the
+  eval below is a tie with base, so v2 stays the live model.
 - **Earlier model (v1):** tuning job A (1708100736908263424): created
   Oct 29, 2026, 11:56 PM PT; finished Oct 30, 4:53 PM PT (about 17 h).
   Tuned model resource:
@@ -253,6 +269,53 @@ backend uses for feedback, scored 40/43 = 93.0% on the v3 43 images
 — it is a different, newer base model, not the tuning base, and it
 was not re-measured on v4, so it is not the comparison the proposal
 asks for.)
+
+### Evaluation (attempts, 15 held-out attempts, Nov 30, 2026)
+
+The attempt dataset is 88 labeled attempts cut from 22 public
+YouTube dog-training videos (DOWN 49, SIT 10, STAY 29; verdicts
+SUCCESS 50 / EARLY_BREAK 29 / UNCERTAIN 9; 1,079 frames at 1 fps,
+6-15 frames per attempt). The split is by source video, so the test
+attempts come from videos the model never saw in training: train 62,
+validation 11, test 15. Test labels: 10 SUCCESS, 5 EARLY_BREAK,
+0 UNCERTAIN. Full label files and sources:
+`gemini-finetune/attempts-youtube/` (JSONL and sources only; the video
+frames are not in the repo because YouTube content is not licensed for
+redistribution — the frames used for tuning live in Cloud Storage at
+`gs://cs663-dog-training-dog-data/images/`).
+
+Each test attempt was sent to the model as its full frames plus the
+attempt prompt, and the verdict was read out of the reply and compared
+with the labeled verdict:
+
+| Model | Accuracy | Misses |
+|---|---|---|
+| Base gemini-3.5-flash | 13/15 = **86.7%** | down06_attempt03, down06_attempt06 |
+| **Fine-tuned (Model B, v3)** | 13/15 = **86.7%** | down06_attempt05, down06_attempt06 |
+
+It is a tie. Both models get all 10 SUCCESS attempts right and 3 of 5
+EARLY_BREAK attempts right; both call down06_attempt06 a success when
+the dog broke early. v3 fixes the base's down06_attempt03 miss; base
+gets down06_attempt05 right where v3 misses. No errors and no retries
+in either run. Full results (summary metrics):
+`gemini-finetune/results/v3-attempt-eval-2026-11-30/`; the full
+per-attempt files, eval script and logs are in Cloud Storage at
+`gs://cs663-dog-training-dog-data/results/v3-attempt-eval-2026-11-30/`.
+
+The backend keeps serving v2. v3 takes a whole attempt (many frames
+plus the attempt prompt) as input, while the app's live mode sends
+single frames to the backend, and the eval is a tie, so swapping the
+backend to v3 would risk the demo for no measured gain.
+
+Limits, stated plainly: 15 attempts is small, so one attempt either
+way is noise and this tie is not a win for either model. SIT is thin
+(10 attempts in the whole dataset, 2 in the test split) and there are
+no UNCERTAIN attempts in the test split, so nothing can be said about
+those. 25 frames in the dataset are unclear (dog out of frame, talking
+head, motion blur). stay09's two clips are UNCERTAIN edited montages
+and were flagged as candidates to drop. The dataset is YouTube clips,
+not our own recordings, so it does not settle the "unseen dog"
+question either (Section 2).
 
 ### The 180-scenario corpus
 
@@ -577,6 +640,7 @@ evaluation. It no longer describes the app.
 | Video evaluation, tuned Gemini | All 111 stored frames through the live tuned endpoint | **t = frame index (1 fps)** | same machine config | Attempt-level **6/6**, frame-level **110/111 (99.1%)** |
 | Model A image test | v4 held-out test split | — | — | **74.9% (176/235)** |
 | Model B image test | v4 held-out test split | — | — | **Tuned 89.4% vs base 88.1% (235)** |
+| Model B attempt test | 15 held-out attempts (unseen videos) | — | — | **Tuned 86.7% vs base 86.7% (13/15 each)** |
 | Model C+ | 60 v4 photos + 111 video frames | — | conf ≥0.25 | **81.7% / 58.6%** |
 | Java unit tests (Nov 25, GitHub B) | `SequenceSessionTest` | seconds | current Java rules | **21 tests** |
 | Model C accept rule (Nov 25, GitHub B `eval/model_c_recall.py`) | 111 clip frames, EfficientDet-Lite0 | — | dog/cat only vs widened rule | **61% → 96%** of frames |
@@ -717,13 +781,13 @@ One row per deviation. "Proposal says" is the updated proposal;
 | 5 | Smoothing: majority of last 5 confident predictions (§5.3) | Current Java app: majority of last 5 confident frames. v1 app and Python harness runs: majority of last 3 | v1 reason: at 1 fps a window of 5 would lag half of a 5 s stay. The time-based ~5 fps app uses the proposal's 5. |
 | 6 | Ignore classifications under 0.65 confidence as Undefined (§5.3) | Current app: applied — Model A softmax < 0.65 → unclear frame. v1: not applied | v1: the tuned endpoint returned text only — no confidence score to threshold. The Python code has a 0.6 threshold that never fires for text labels; it applied only in the Model A video run (softmax confidences). |
 | 7 | Dataset ~2,000 crops, half group-collected, split by dog identity, ≥2 fully unseen dogs (§8) | 1,000 images, all open-data, split by source | No group-collected dogs exist. Open-data dog identity is unverifiable, so the test set is unseen sources, not proven unseen dogs (Section 2). |
-| 8 | Model B: supervised-tuned Gemini 3.5 Flash on multimodal attempt examples — timeline + 3–5 crops + JSON contract (§7) | Model ID matches (gemini-3.5-flash fine-tune, Job v2, 2177832170381377536) but tuning data was single-image posture classification on v4 (626 train images); the JSON contract exists only in the runtime feedback step | The tuning exercise predates the updated proposal. The 180-scenario corpus is text-only synthetic, disclosed as such; the proposal says not to present synthetic text as image-based tuning data, and we do not. |
+| 8 | Model B: supervised-tuned Gemini 3.5 Flash on multimodal attempt examples — timeline + 3–5 crops + JSON contract (§7) | Two tunes now. v2 (Job 2177832170381377536) is single-image posture classification on v4 (626 train images) and is the live model. v3 (Job 4661016509550690304, Nov 30) IS the multimodal attempt tune: 62 attempt examples, each 6-15 frames plus prompt and a verdict reply, evaluated 13/15 on held-out attempts, tied with base. The JSON contract still exists only in the runtime feedback step | v3 was built Nov 30 from YouTube attempt data to close this gap (Section 4). It ties base on 15 attempts, so it does not replace v2 in the app; the gap is closed as a measured fine-tune, not as a better model. The 180-scenario corpus is text-only synthetic, disclosed as such; the proposal says not to present synthetic text as image-based tuning data, and we do not. |
 | 9 | Model A macro-F1 ≥ 0.80 (§10) | Macro-F1 **0.744** | Missed. Reported honestly, as §10 itself requires ("report honest results if targets are missed"). Weakest class is standing (F1 0.674). |
 | 10 | Temporal attempt-level macro-F1 ≥ 0.85, false-break rate <5% (§10) | Not computed as F1 | Attempt-level verdicts are reported instead (labels mode 6/6; video 5/6 Model A, 6/6 tuned). No genuine break exists in the real clips, so a false-break rate cannot be measured on real video. |
 | 11 | Median live loop latency <300 ms at 5 fps (§10) | Current app, **emulator only**: on-device median 94–149 ms per frame over 4 attempts (p90 128–335 ms). v1: ~3.5 s per frame (cloud) | Under the target on the emulator; not measured on a physical phone (demo, issue #2). In v1, cloud classification dominated and the target was unreachable. |
 | 12 | Gemini valid JSON ≥ 95% (§10) | Valid JSON on all 4 full emulator attempts (Nov 25) | Too few attempts to call the target met; no physical-phone run yet. (v1: never measured.) |
 | 13 | EARLY_BREAK demonstrated on real attempts | Proven synthetically, plus one constructed splice of two real clips on the emulator (Nov 25) | No licensed real clip contains a genuine break; none was faked, and the splice is labelled as constructed. |
-| 14 | Tuned model trained on the current dataset | Tuned Gemini is now v4-trained (626 train images, job 2177832170381377536, finished Nov 29, 2026) | Retrained on v4 Nov 29 and evaluated on the 235-image v4 test (Section 4). Model A is also trained on v4. |
+| 14 | Tuned model trained on the current dataset | Tuned Gemini v2 is v4-trained (626 train images, job 2177832170381377536, finished Nov 29, 2026); v3 is trained on the 88-attempt YouTube dataset (62 train, job 4661016509550690304, finished Nov 30, 2026) | Retrained on v4 Nov 29 and evaluated on the 235-image v4 test; v3 trained on attempt data Nov 30 and evaluated on 15 held-out attempts (Section 4). Model A is also trained on v4. |
 
 ## 10. Reproducibility
 
@@ -753,6 +817,11 @@ python3 run_live_tuned_video.py               # tuned endpoint, ~6-7 min, 111 ca
 
 # Model B scenario corpus — gemini-finetune/model-b-scenarios/
 python3 build_scenarios.py                    # rebuilds scenarios.jsonl (seed 20261110)
+
+# Model B v3 attempt eval summaries — gemini-finetune/results/v3-attempt-eval-2026-11-30/
+python3 gemini-finetune/results/v3-attempt-eval-2026-11-30/build_summaries.py
+# -> v3_attempt_eval_summary.json, base_attempt_eval_summary.json
+# (tuning job 4661016509550690304 and the eval itself run in Cloud Shell; Section 4)
 
 # v1 Android app (offline Gradle) — android-app/ (older copy, Nov 11)
 ./rebuild-apk.sh                              # -> app/build/outputs/apk/debug/app-debug.apk
@@ -792,3 +861,5 @@ venv/bin/python eval/model_a_crop_vs_full.py \
   current Java rules (Section 7).
 - Dog identity in the test sets is unverifiable (Section 2); the
   "unseen dog" claim the proposal asks for cannot be made.
+- The v3 attempt eval is 15 attempts only; a larger attempt test set
+  would be needed to call v3 better or worse than base (Section 4).

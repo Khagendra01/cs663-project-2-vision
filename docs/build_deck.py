@@ -180,9 +180,9 @@ SLIDES = [
         "v4 retrain: job 2177832170381377536, 626 train images, finished Nov 29 in 40 min",
         "v4 test (235 images): tuned 89.4% (210/235) vs base 88.1% (207/235)",
         "v3 was 88.4% vs 86.0% on 43 images",
+        "Multimodal v3 is done: tuned 13/15 vs base 13/15, a tie on 15 held-out attempts; the app still runs v2",
         "Serves only through its endpoint",
-        "Honest limit: tuning data is single-image posture classification, not the multimodal attempt data the proposal describes",
-    ], "Model B is the Gemini model we fine-tuned. The retrain on v4 is new, and the gain over base is three images."),
+    ], "Model B is the Gemini model we fine-tuned. The retrain on v4 is new, and the gain over base is three images. The attempt-level v3 tune tied its base, so the app keeps v2."),
     ("Model C: the detector", [
         "YOLOv8n (pretrained COCO), evaluated offline",
         "81.7% on 60 photos, 58.6% on 111 video frames",
@@ -206,7 +206,7 @@ SLIDES = [
     ("Failures and limits", [
         "Model A misreads some standing dogs as sitting",
         "YOLO misses lying and curled dogs",
-        "Model B is not the multimodal fine-tune the proposal describes (single-image data)",
+        "The multimodal v3 tune tied its base (13/15 each), so the app still runs v2",
         "Dataset is re-hosted stock photos; standing is show-photo heavy",
         "App never ran on a physical phone before the demo",
         "No result is hidden; misses are in TESTING.md",

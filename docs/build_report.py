@@ -607,7 +607,7 @@ def build():
                                  ("RIGHTPADDING", (0, 0), (-1, -1), 0)])
     S.append(P("Where the course's required items are: <b>Data documentation</b>: Section 4. "
                "<b>Model results</b> (training, validation and test results, metrics, graphs, successful and "
-               "failure examples): Sections 5-7 and 10. <b>Base vs fine-tuned Gemini</b>: Section 6.3. "
+               "failure examples): Sections 5-7 and 10. <b>Base vs fine-tuned Gemini</b>: Sections 6.3-6.4. "
                "<b>System documentation</b>: Sections 1-13, in the order the course lists them.", SMALL))
     S.append(Spacer(1, 6))
     S.append(toc)
@@ -649,6 +649,8 @@ def build():
                "offline, CPU"],
               ["Model B vs base gemini-3.5-flash (dataset v4)", "235 held-out photos",
                "tuned 210/235 = 89.4% vs base 207/235 = 88.1%", "Vertex AI, Nov 30"],
+              ["Model B v3, multimodal attempts", "15 held-out attempts (unseen videos)",
+               "tuned 13/15 = 86.7% vs base 13/15 = 86.7% (a tie)", "Vertex AI, Nov 30"],
               ["Model C offline (YOLOv8n)", "60 held-out photos / 111 clip frames",
                "dog found 81.7% / 58.6%", "offline, CPU"],
               ["Model C in the app (EfficientDet-Lite0)", "111 clip frames (rule tuned on them; not held out, "
@@ -1008,11 +1010,11 @@ def build():
                "TUNED_ENDPOINT is projects/917815040923/locations/us/endpoints/3106533764839243776, swapped Nov 30, 2026 "
                "at 01:08 AM PT after v2 won the v4 comparison, 210/235 = 89.36% against v1's 208/235 = 88.51%."))
     S.append(P("<b>What the tuning taught.</b> The proposal planned to tune Gemini on whole training attempts (command, "
-               "posture timeline, 3-5 crops and a JSON verdict). What was tuned is single-image posture classification on "
+               "posture timeline, 3-5 crops and a JSON verdict). The v2 model in the app is single-image posture classification on "
                "v4 (626 train images, job run Nov 29), because the tuning was done as the separate Gemini fine-tuning "
-               "exercise in single-image form, and it was not redone in the attempt format of the "
-               "Oct 26 updated proposal. The model ID matches the proposal; the "
-               "tuning data does not. The earlier v3 tuning (Job A, 171 images) was the previous model. The sequence "
+               "exercise in single-image form. The attempt-format tune the proposal describes was run separately on "
+               "Nov 30 as v3 (Section 6.4): it tied its base model on 15 held-out attempts and is not the model in the app. "
+               "The earlier v3 tuning (Job A, 171 images) was the previous model. The sequence "
                "reasoning in the app comes from the state machine, and the JSON "
                "contract exists only in the runtime coaching step."))
     S += H("6.1", "Training and validation", 1)
@@ -1044,7 +1046,32 @@ def build():
                "on images (89.4% vs 74.9%) on the same 235-image test set. For reference, base gemini-3-flash-preview "
                "scored 40/43 = 93.0% on the earlier v3 test; it was not re-measured on v4 and is a different base model, "
                "not the tuning base."))
-    S += H("6.4", "Successful and failure examples", 1)
+    S += H("6.4", "Multimodal fine-tune v3: whole attempts", 1)
+    S.append(P("On Nov 30 we also ran the tune the proposal actually describes: whole attempts, not single images. "
+               "The data is 88 labelled attempts cut from 22 public YouTube dog-training videos (DOWN 49, SIT 10, "
+               "STAY 29; verdicts SUCCESS 50, EARLY_BREAK 29, UNCERTAIN 9; 1,079 frames at 1 fps, 25 of them unclear). "
+               "The split is by source video, so the 15 test attempts come from videos the model never saw in training: "
+               "train 62, validation 11, test 15. The job (4661016509550690304, display name dog-training-gemini-v3) ran "
+               "1 epoch, adapter size 4, learning-rate multiplier 1.0, on 62 training examples, and finished in about "
+               "20 minutes (created 12:35 PM PT, succeeded 12:55 PM PT) for 897,573 billable tokens, about $9. "
+               "The tuned model is projects/917815040923/locations/us/models/5626755153190191104@1, served at endpoint "
+               "projects/917815040923/locations/us/endpoints/4234122521542131712. This v3 is not the Oct 29 "
+               "dataset-v3 tuning (Job A, 171 images); it only shares the name."))
+    v3t = [["Model", "Held-out attempts", "Correct"],
+           ["Base gemini-3.5-flash", "15 (10 SUCCESS, 5 EARLY_BREAK)", "13/15 = 86.7%"],
+           ["<b>Fine-tuned v3 (attempts)</b>", "15 (10 SUCCESS, 5 EARLY_BREAK)", "<b>13/15 = 86.7%</b>"]]
+    S.append(table(v3t, [2.0, 2.6, 1.4],
+                   "Base vs fine-tuned v3 on the same 15 held-out attempts (gemini-finetune/attempts-youtube/datasets/; "
+                   "per-attempt JSONs in gs://cs663-dog-training-dog-data/results/v3-attempt-eval-2026-11-30/)."))
+    S.append(P("It is a tie. The tuned model missed down06_attempt05 and down06_attempt06, both times calling an "
+               "EARLY_BREAK a SUCCESS; the base model missed down06_attempt03 and down06_attempt06. Both were wrong "
+               "on down06_attempt06, and the tuned model fixed the base model's down06_attempt03 error while the base "
+               "model got down06_attempt05 right. There were no errors and no retries in the eval. The app still runs "
+               "v2, not v3: v3 takes a whole attempt (many frames plus the attempt prompt) while the app's live mode "
+               "sends single frames, and a tie is no reason to risk the live demo for a swap. The honest limit is the "
+               "size of the test: 15 attempts is small, and one attempt either way is noise. SIT is thin at 10 attempts "
+               "in the whole set, and 25 of the 1,079 frames are unclear."))
+    S += H("6.5", "Successful and failure examples", 1)
     ex = [("ph_doggiebreath_lying_down_001.jpg", "true lying down → <b>\"lying down\"</b> (correct)"),
           ("ph_acabashi_standing_001.jpg", "true standing → <b>\"walking\"</b> (wrong; base also wrong)"),
           ("ph_sardaka_walking_002.jpg", "true walking → <b>\"standing\"</b> (wrong)"),
@@ -1057,7 +1084,7 @@ def build():
                "fully overwrite. On the video clips the tuned endpoint read 110 of 111 frames correctly, including both "
                "standing clips that defeat Model A, but its training set contains frames of all six source videos "
                "(Section 4.3), so that number does not show generalisation."))
-    S += H("6.5", "Model B at runtime", 1)
+    S += H("6.6", "Model B at runtime", 1)
     S.append(P("In the four emulator attempts that reached a verdict (Section 10.4), Model B answered every key frame and "
                "supported every verdict: VERIFIED 2/2, 2/2, 2/2 and 3/3, at 2.7-4.8 s per call. In the separate replay "
                "session shown in Figure " + ref("f_guicards") + " (also the emulator), its five calls took 3.1-8.3 s "
@@ -1228,6 +1255,7 @@ def build():
     tests = [["Level", "Test", "Result", "Evidence"],
              ["Model A", "235 held-out v4 photos", f"{METRICS['test_accuracy']:.1%}, macro-F1 {MACRO_F1:.3f}", "model-a/metrics.json"],
              ["Model B", "235 held-out v4 photos", "89.4% vs base 88.1%", "gemini-finetune/results/v4-eval-2026-11-30/"],
+             ["Model B v3", "15 held-out attempts (unseen videos)", "86.7% vs base 86.7% (tie)", "gemini-finetune/attempts-youtube/"],
              ["Model C", "60 photos / 111 frames (YOLOv8n); 111 frames (EfficientDet)", "81.7% / 58.6%; 96%", "model-c/results.md; eval/"],
              ["State machine (Java)", "21 JUnit tests", "21/21 pass", "SequenceSessionTest (repository 1)"],
              ["State machine (Python)", "42 unit tests: original 17, the 21 Java tests ported, 4 config tests", "42/42 pass",
@@ -1347,6 +1375,8 @@ def build():
         "the current app runs Models C and A on the device at a median of 94-149 ms per frame <b>on the emulator</b>, "
         "which let the timing rules follow the proposal (0.6 s holds, 3 s response window).",
         "<b>The fine-tuned Gemini beat its base</b> on held-out photos (89.4% vs 88.1% on 235 v4 photos), with the gain in sitting and walking.",
+        "<b>The multimodal attempt tune was run and tied its base:</b> v3, tuned on 88 whole attempts, scored 13/15 = 86.7% "
+        "on 15 held-out attempts from unseen videos, the same as base Gemini. It is not in the app, which still runs the v2 single-image model.",
         "<b>The state machine refuses to guess:</b> when Model A never sees the target, the result is UNCERTAIN, not a "
         "false success or a false break.",
     ])
@@ -1368,7 +1398,9 @@ def build():
         "against its virtual scene with no dog.",
         "<b>Model A reads some standing dogs as sitting</b> (91-99% on the Africanis clip in the app), so a Stand attempt with "
         f"that dog cannot start. Its macro-F1 ({MACRO_F1:.3f}) misses the proposal's 0.80.",
-        "<b>Model B is single-image v4 tuning</b> (626 train images, 1 epoch), not the proposal's multimodal attempt tuning.",
+        "<b>The app's Model B is single-image v4 tuning</b> (626 train images, 1 epoch). The proposal's multimodal attempt "
+        "tuning was run separately as v3 on Nov 30 and tied its base (13/15 each), so it is not in the app, and 15 attempts "
+        "is too few to call a winner.",
         "<b>Open data only:</b> stock images and clips, not the group's dogs; split by source, not verified dog identity. "
         "The six clips share source videos with the training data, so clip results are not held out.",
         "<b>Four classes, no Jump;</b> \"Undefined\" is the confidence gate, not a class.",
@@ -1383,8 +1415,8 @@ def build():
            ["Model C: YOLOv8 on the phone, crops to Model A", "EfficientDet-Lite0 on the phone as a gate; YOLOv8n evaluated offline",
             "MediaPipe ships EfficientDet for Android; Model A scored higher on whole frames (75.3% vs 68.5%)"],
            ["Model A: 5 classes incl. Jump, Undefined", "4 classes; Undefined = softmax < 0.65", "No Jump images found"],
-           ["Model B tuned on multimodal attempts", "Single-image posture tuning on v4 (626 train images, job Nov 29)",
-            "Done as the separate fine-tuning exercise; retrained on v4 Nov 29, still not redone in attempt format"],
+           ["Model B tuned on multimodal attempts", "Single-image v4 tuning in the app; attempt-format tune done separately as v3 (88 attempts, job Nov 30), tied its base 13/15",
+            "v3 takes whole attempts, the app sends single frames, and a tie is no reason to swap the live model"],
            ["Gemini only after the attempt", "Yes, plus an optional READY tie-break call", "Model A can be unsure at the start"],
            ["~2,000 images, half group-collected, split by dog", "1,000 open-data images, split by source", "No group-collected dogs"],
            ["Model A macro-F1 ≥ 0.80", f"{MACRO_F1:.3f}", "Missed; reported as measured"],
