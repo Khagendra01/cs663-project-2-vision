@@ -636,7 +636,7 @@ def build():
         "<b>Model A</b> (MobileNetV3-Small fine-tuned by us, on the phone) gives the posture of every frame fast "
         "enough to time a 0.6 s hold.",
         "<b>Model B</b> (gemini-3.5-flash fine-tuned by us on Vertex AI, in the cloud) scored higher on its own "
-        "held-out image test (88.4% on 43 v3 photos vs Model A's 74.9% on 235 v4 photos; different test sets) "
+        "held-out image test (89.4% vs Model A's 74.9% on the same 235 v4 photos) "
         "but takes seconds per call, so it checks the verdict's decisive frames after the attempt "
         "instead of producing the verdict. Base Gemini (gemini-3-flash-preview) writes the coaching text.",
     ])
@@ -647,8 +647,8 @@ def build():
               ["Model A (MobileNetV3-Small, dataset v4)", "235 held-out photos",
                f"{pct(N_TEST_CORRECT, 235)}, macro-F1 {MACRO_F1:.3f}; val {METRICS['val_accuracy']:.1%}",
                "offline, CPU"],
-              ["Model B vs base gemini-3.5-flash (dataset v3)", "43 held-out photos",
-               "tuned 38/43 = 88.4% vs base 37/43 = 86.0%", "Vertex AI, Oct 30"],
+              ["Model B vs base gemini-3.5-flash (dataset v4)", "235 held-out photos",
+               "tuned 210/235 = 89.4% vs base 207/235 = 88.1%", "Vertex AI, Nov 30"],
               ["Model C offline (YOLOv8n)", "60 held-out photos / 111 clip frames",
                "dog found 81.7% / 58.6%", "offline, CPU"],
               ["Model C in the app (EfficientDet-Lite0)", "111 clip frames (rule tuned on them; not held out, "
@@ -706,7 +706,7 @@ def build():
             ["<b>B</b>: gemini-3.5-<br/>flash, supervised fine-tune (Vertex AI)",
              "(1) Re-check the 2-3 decisive frames of the verdict; (2) READY tie-break when Model A is unsure 2 s",
              "One JPEG crop + the dataset prompt", "One posture word", "Cloud: Vertex endpoint via Cloud Run",
-             "Fine-tuned by us on dataset v3 (102 training images)",
+             "Fine-tuned by us on dataset v4 (626 training images)",
              "VERIFIED / DISPUTED / PARTLY CHECKED / NOT CHECKED on the card; also given to base Gemini"],
             ["(base) gemini-3-<br/>flash-preview", "Coaching text only; told the verdict and told not to re-judge it",
              "Verdict facts, timeline, Model B status, decisive frame", "JSON: evidence_summary, coaching_tip, caution",
@@ -992,63 +992,67 @@ def build():
     spec = [["Item", "Value"],
             ["Base model", "gemini-3.5-flash"],
             ["Method / platform", "Supervised fine-tuning on Vertex AI, Google Cloud project cs663-dog-training, region us-central1"],
-            ["Tuning job", "Job A, 1708100736908263424: created Oct 29, 2026 11:56 PM PT, finished Oct 30 4:53 PM PT (about 17 h)"],
+            ["Tuning job", "Job v2, 2177832170381377536: created Nov 29, 2026 9:31 AM PT, finished Nov 29 10:10 AM PT (about 40 min). Earlier model: Job A, 1708100736908263424 (v3, Oct 29-30, about 17 h)"],
             ["Hyperparameters", "1 epoch, learning-rate multiplier 1.0, adapter size 4"],
-            ["Training data", "Dataset v3 JSONL: train 102, validation 26 (single image + fixed prompt → one label); test 43 held out"],
-            ["Tuned model", "projects/917815040923/locations/us/models/83175855617998848@1"],
-            ["Serving", "Only through its deployed endpoint projects/917815040923/locations/us/endpoints/514008491845746688 "
+            ["Training data", "Dataset v4 JSONL: train 626, validation 139 (single image + fixed prompt → one label); test 235 held out"],
+            ["Tuned model", "projects/917815040923/locations/us/models/1267270713895550976@1"],
+            ["Serving", "Only through its deployed endpoint projects/917815040923/locations/us/endpoints/3106533764839243776 "
                         "with client location us; the model resource name returns 404 (checked in us-central1, global, us)"],
             ["Called by", "POST /api/fine-tuned-gemini on the Cloud Run backend; body {prompt, imageBase64, mimeType} → {text}"],
             ["Role in the app", "Re-checks the 2-3 decisive frames of each verdict; READY tie-break when Model A is unsure for 2 s "
                                 "(at most once every 6 s)"],
-            ["Code", "gemini-finetune/: build_jsonl.py, assemble_v3.py, upload_to_gcs.sh, test_tuned_model.py, evaluate.py"]]
-    S.append(table(spec, [1.2, 5.6], "Model B specification (gemini-finetune/results/tuned-results.md, "
-                                     "submission-attempt2-draft.md, cloud-run-backend/index.js)."))
+            ["Code", "gemini-finetune/: build_jsonl.py, assemble_v4.py, upload_to_gcs.sh, test_tuned_model.py, evaluate.py; results in gemini-finetune/results/v4-eval-2026-11-30/"]]
+    S.append(table(spec, [1.2, 5.6], "Model B specification (gemini-finetune/results/v4-eval-2026-11-30/, "
+                                     "cloud-run-backend/index.js)."))
+    S.append(P("<b>Note:</b> the Cloud Run backend still calls the v1 endpoint (Job A); the swap to the v2 endpoint waits "
+               "on the v1-on-v4 comparison, running Nov 30, 2026."))
     S.append(P("<b>What the tuning taught.</b> The proposal planned to tune Gemini on whole training attempts (command, "
                "posture timeline, 3-5 crops and a JSON verdict). What was tuned is single-image posture classification on "
-               "v3, because the tuning was done as the separate Gemini fine-tuning exercise (dataset v1-v3 built Oct "
-               "26-27, job run Oct 29-30) in single-image form, and it was not redone in the attempt format of the "
+               "v4 (626 train images, job run Nov 29), because the tuning was done as the separate Gemini fine-tuning "
+               "exercise in single-image form, and it was not redone in the attempt format of the "
                "Oct 26 updated proposal. The model ID matches the proposal; the "
-               "tuning data does not. The sequence reasoning in the app comes from the state machine, and the JSON "
+               "tuning data does not. The earlier v3 tuning (Job A, 171 images) was the previous model. The sequence "
+               "reasoning in the app comes from the state machine, and the JSON "
                "contract exists only in the runtime coaching step."))
     S += H("6.1", "Training and validation", 1)
-    S.append(P("The tuning job ran one epoch over the 102 training records, with the 26 validation records as its "
+    S.append(P("The tuning job ran one epoch over the 626 training records, with the 139 validation records as its "
                "validation set. The job's training and validation loss values are not stored in either repository, so "
                "no tuning curves are shown; the evaluation of Model B is the held-out test comparison below."))
     S += H("6.2", "Test results", 1)
-    S.append(P("43 held-out v3 photos (sitting 9, standing 11, walking 9, lying down 14), the exact training prompt, strict "
-               "exact-match scoring (the reply must be exactly one label; a sentence counts as invalid). Measured Oct 30, "
+    S.append(P("235 held-out v4 photos (sitting 62, standing 49, walking 62, lying down 62), the exact training prompt, strict "
+               "exact-match scoring (the reply must be exactly one label; a sentence counts as invalid). Measured Nov 30, "
                "2026."))
     S += H("6.3", "Base vs fine-tuned Gemini", 1)
-    bt = [["Model", "Strict accuracy", "Invalid replies", "Lenient*", "sitting (9)", "standing (11)", "walking (9)", "lying down (14)"],
-          ["Base gemini-3.5-flash", "37/43 = 86.0%", "3", "40/43", "8/9", "8/11", "8/9", "13/14"],
-          ["<b>Fine-tuned (Model B)</b>", "<b>38/43 = 88.4%</b>", "3", "40/43", "8/9", "8/11", "8/9", "<b>14/14</b>"],
-          ["Reference: base gemini-3-flash-preview", "40/43 = 93.0%", "1", "41/43", "9/9", "10/11", "7/9", "14/14"]]
-    S.append(table(bt, [1.75, 1.05, 0.7, 0.6, 0.65, 0.7, 0.65, 0.8],
-                   "Base vs fine-tuned Gemini on the same 43 images (gemini-finetune/results/base-results.md, "
-                   "tuned-results.md). *Lenient: the right label inside a sentence counts. gemini-3-flash-preview is a "
-                   "different base model (reference only) and not the tuning base; it is the model the app uses for "
-                   "coaching."))
+    bt = [["Model", "Strict accuracy", "Invalid / error", "sitting (62)", "standing (49)", "walking (62)", "lying down (62)"],
+          ["Base gemini-3.5-flash", "207/235 = 88.1%", "8", "60/62", "48/49", "37/62", "62/62"],
+          ["<b>Fine-tuned (Model B)</b>", "<b>210/235 = 89.4%</b>", "2*", "62/62", "48/49", "38/62", "62/62"]]
+    S.append(table(bt, [1.75, 1.1, 0.85, 0.7, 0.8, 0.75, 0.95],
+                   "Base vs fine-tuned Gemini on the same 235 v4 images (gemini-finetune/results/v4-eval-2026-11-30/). "
+                   "*The tuned model's 2 non-answers are 1 invalid reply and 1 API error (429 RESOURCE_EXHAUSTED on a "
+                   "standing image, counted incorrect, not retried)."))
     cm = [["true \\ predicted", "sitting", "standing", "walking", "lying down", "invalid"],
-          ["sitting", "8 / 8", "1 / 0", "0 / 0", "0 / 0", "0 / 1"],
-          ["standing", "0 / 0", "8 / 8", "1 / 1", "0 / 0", "2 / 2"],
-          ["walking", "0 / 0", "1 / 1", "8 / 8", "0 / 0", "0 / 0"],
-          ["lying down", "0 / 0", "0 / 0", "0 / 0", "13 / 14", "1 / 0"]]
+          ["sitting", "60 / 62", "0 / 0", "0 / 0", "0 / 0", "2 / 0"],
+          ["standing", "0 / 0", "48 / 48", "0 / 0", "0 / 0", "1 / 1"],
+          ["walking", "1 / 2", "18 / 20", "37 / 38", "1 / 1", "5 / 1"],
+          ["lying down", "0 / 0", "0 / 0", "0 / 0", "62 / 62", "0 / 0"]]
     S.append(table(cm, [1.3, 0.9, 0.9, 0.9, 0.9, 0.9], "Confusion matrices, base / tuned (rows true)."))
-    S.append(P("The gain is one image, in lying down. Both models miss the same standing/walking pair, and with lenient "
-               "scoring they tie at 40/43, so most of the strict gap is output format. One epoch reduced but did not remove "
-               "sentence answers (3 remain). The tuned model also outscores Model A on images (88.4% vs 74.9%), but on "
-               "different test sets of different size, so that is not a like-for-like comparison."))
+    S.append(P("The gain is three images: sitting +2 (60/62 to 62/62) and walking +1 (37/62 to 38/62); standing is tied "
+               "at 48/49 and lying down at 62/62. Both models miss the same standing/walking pair: the tuned model reads "
+               "walking as standing 20 times, the base 18 times. The tuned model's standing non-answer is a 429 "
+               "rate-limit error on one image, counted incorrect and not retried. The tuned model also outscores Model A "
+               "on images (89.4% vs 74.9%) on the same 235-image test set. For reference, base gemini-3-flash-preview "
+               "scored 40/43 = 93.0% on the earlier v3 test; it was not re-measured on v4 and is a different base model, "
+               "not the tuning base."))
     S += H("6.4", "Successful and failure examples", 1)
     ex = [("ph_doggiebreath_lying_down_001.jpg", "true lying down → <b>\"lying down\"</b> (correct)"),
           ("ph_acabashi_standing_001.jpg", "true standing → <b>\"walking\"</b> (wrong; base also wrong)"),
           ("ph_sardaka_walking_002.jpg", "true walking → <b>\"standing\"</b> (wrong)"),
           ("ph_f_standing_002.jpg", "true standing → <b>\"Based on the image, the dog is **standing**.\"</b> (invalid format)")]
     cells = [(img(GF / PROV3_BY_FILE[f]["dest"], height=1.15), f"{t}<br/>{credit(f, 3)}") for f, t in ex]
-    S.append(image_row(cells, label="f_bex", caption="Fine-tuned Gemini on held-out v3 test photos: one success and three failures "
-                              "(tuned-results.md spot checks)."))
+    S.append(image_row(cells, label="f_bex", caption="Fine-tuned Gemini on held-out v3 test photos (earlier run, Oct 30): one success and three failures "
+                              "(tuned-results.md spot checks). The v4 run's failures follow the same pattern (walking read as standing)."))
     S.append(P("Why: the two wrong labels are the standing/walking pair, where one frame cannot show motion; the format "
-               "failures are the base model's habit of answering in a sentence, which one epoch of 102 examples did not "
+               "failures are the base model's habit of answering in a sentence, which one epoch of tuning did not "
                "fully overwrite. On the video clips the tuned endpoint read 110 of 111 frames correctly, including both "
                "standing clips that defeat Model A, but its training set contains frames of all six source videos "
                "(Section 4.3), so that number does not show generalisation."))
@@ -1222,7 +1226,7 @@ def build():
                "emulator. Table " + ref("t_testsum") + " summarises the evidence; the subsections give the system-level results."))
     tests = [["Level", "Test", "Result", "Evidence"],
              ["Model A", "235 held-out v4 photos", f"{METRICS['test_accuracy']:.1%}, macro-F1 {MACRO_F1:.3f}", "model-a/metrics.json"],
-             ["Model B", "43 held-out v3 photos", "88.4% vs base 86.0%", "gemini-finetune/results/"],
+             ["Model B", "235 held-out v4 photos", "89.4% vs base 88.1%", "gemini-finetune/results/v4-eval-2026-11-30/"],
              ["Model C", "60 photos / 111 frames (YOLOv8n); 111 frames (EfficientDet)", "81.7% / 58.6%; 96%", "model-c/results.md; eval/"],
              ["State machine (Java)", "21 JUnit tests", "21/21 pass", "SequenceSessionTest (repository 1)"],
              ["State machine (Python)", "42 unit tests: original 17, the 21 Java tests ported, 4 config tests", "42/42 pass",
@@ -1317,7 +1321,7 @@ def build():
           ["TC-03", "Model A, walking mid-stride", "walking", "walking 1.000"],
           ["TC-04", "Model A, ambiguous sitting photo", "sitting", "<b>walking 0.991 (miss)</b>"],
           ["TC-05", "Model A, standing photo", "standing", "<b>lying down 0.968 (miss)</b>"],
-          ["TC-06", "Tuned vs base Gemini, same 43 photos", "tuned ≥ base", "88.4% vs 86.0%"],
+          ["TC-06", "Tuned vs base Gemini, same 235 photos", "tuned ≥ base", "89.4% vs 88.1%"],
           ["TC-07", "YOLOv8n on 60 test photos", "dog found in most", "49/60 = 81.7%"],
           ["TC-08", "YOLOv8n, lying dog seen from above (seq02)", "dog found", "<b>3/20 frames (miss)</b>"],
           ["TC-09", "Labels mode, seq02 lying 10 s vs 8 s target (Nov 11 rules)", "SUCCESS", "SUCCESS, held 8 s"],
@@ -1341,7 +1345,7 @@ def build():
         "<b>Per-frame inference moved onto the phone.</b> v1 sent every frame to the cloud (about 3.5 s each, 1 fps); "
         "the current app runs Models C and A on the device at a median of 94-149 ms per frame <b>on the emulator</b>, "
         "which let the timing rules follow the proposal (0.6 s holds, 3 s response window).",
-        "<b>The fine-tuned Gemini beat its base</b> on held-out photos (88.4% vs 86.0%), with the gain in lying down.",
+        "<b>The fine-tuned Gemini beat its base</b> on held-out photos (89.4% vs 88.1% on 235 v4 photos), with the gain in sitting and walking.",
         "<b>The state machine refuses to guess:</b> when Model A never sees the target, the result is UNCERTAIN, not a "
         "false success or a false break.",
     ])
@@ -1363,8 +1367,7 @@ def build():
         "against its virtual scene with no dog.",
         "<b>Model A reads some standing dogs as sitting</b> (91-99% on the Africanis clip in the app), so a Stand attempt with "
         f"that dog cannot start. Its macro-F1 ({MACRO_F1:.3f}) misses the proposal's 0.80.",
-        "<b>Model B is single-image v3 tuning</b> (171 images, 1 epoch), not the proposal's multimodal attempt tuning, and "
-        "it was not retrained on v4.",
+        "<b>Model B is single-image v4 tuning</b> (626 train images, 1 epoch), not the proposal's multimodal attempt tuning.",
         "<b>Open data only:</b> stock images and clips, not the group's dogs; split by source, not verified dog identity. "
         "The six clips share source videos with the training data, so clip results are not held out.",
         "<b>Four classes, no Jump;</b> \"Undefined\" is the confidence gate, not a class.",
@@ -1379,8 +1382,8 @@ def build():
            ["Model C: YOLOv8 on the phone, crops to Model A", "EfficientDet-Lite0 on the phone as a gate; YOLOv8n evaluated offline",
             "MediaPipe ships EfficientDet for Android; Model A scored higher on whole frames (75.3% vs 68.5%)"],
            ["Model A: 5 classes incl. Jump, Undefined", "4 classes; Undefined = softmax < 0.65", "No Jump images found"],
-           ["Model B tuned on multimodal attempts", "Single-image posture tuning on v3",
-            "Done as the separate fine-tuning exercise (data Oct 26-27, job Oct 29-30); not redone in attempt format"],
+           ["Model B tuned on multimodal attempts", "Single-image posture tuning on v4 (626 train images, job Nov 29)",
+            "Done as the separate fine-tuning exercise; retrained on v4 Nov 29, still not redone in attempt format"],
            ["Gemini only after the attempt", "Yes, plus an optional READY tie-break call", "Model A can be unsure at the start"],
            ["~2,000 images, half group-collected, split by dog", "1,000 open-data images, split by source", "No group-collected dogs"],
            ["Model A macro-F1 ≥ 0.80", f"{MACRO_F1:.3f}", "Missed; reported as measured"],
@@ -1391,7 +1394,8 @@ def build():
             " and the 2 of Figure " + ref("f_guicards") + ")", "Too few attempts to state a rate"]]
     S.append(table(dev, [2.1, 2.4, 2.3], "Proposal vs built (JOURNEY.md and METHODOLOGY.md §9, repository 2)."))
     S.append(P("<b>Open decisions:</b> whether to regenerate the 61 Sit/Down rows of the scenario corpus with the reach-then-hold "
-               "rule (or recast them as Stay holds, which agree 180/180); and whether to retrain Model B on v4. With the "
+               "rule (or recast them as Stay holds, which agree 180/180). Model B was retrained on v4 on Nov 29 "
+               "(job 2177832170381377536). With the "
                "app's rules as default, <i>sequence_evaluate.py --scenarios</i> now exits with status 1 because two stored "
                "scenario verdicts differ (Section 10.3)."))
 

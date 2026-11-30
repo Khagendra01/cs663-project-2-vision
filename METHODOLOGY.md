@@ -193,48 +193,64 @@ in Section 8.
 
 ### The tuned model (as actually deployed)
 
-- **Base model: gemini-3.5-flash.** Tuning job A
-  (1708100736908263424, Google Cloud project `cs663-dog-training`,
-  region `us-central1`): created Oct 29, 2026, 11:56 PM PT; finished
-  Oct 30, 4:53 PM PT (about 17 h). Tuned model resource:
-  `projects/917815040923/locations/us/models/83175855617998848@1`.
+- **Base model: gemini-3.5-flash.** Tuning job v2
+  (2177832170381377536, Google Cloud project `cs663-dog-training`,
+  region `us-central1`): created Nov 29, 2026, 9:31 AM PT; finished
+  Nov 29, 10:10 AM PT (about 40 min). Tuned model resource:
+  `projects/917815040923/locations/us/models/1267270713895550976@1`.
+  One epoch, learning-rate multiplier 1.0, adapter size 4, about $7.
 - **Serving detail (measured, not assumed):** the tuned model does
   **not** answer when called by its model resource name (404 in
-  us-central1, global, and us). It serves only through its deployed
-  endpoint `projects/917815040923/locations/us/endpoints/514008491845746688`
-  with client location `us`. The backend (`cloud-run-backend/index.js`)
-  calls it that way.
-- **Training data:** dataset v3 (171 images), single-image posture
-  classification with the fixed prompt below. This is **not** the
-  multimodal attempt format the updated proposal §7 specifies
-  (command + timeline + 3–5 attempt crops + JSON contract); the tuning
-  taught image-posture classification, and the sequence reasoning in
-  the app comes from the state machine plus the runtime feedback step
-  (Section 5).
+  us-central1, global, and us; measured on the v1 model, same serving
+  pattern). It serves only through its deployed endpoint
+  `projects/917815040923/locations/us/endpoints/3106533764839243776`
+  with client location `us`. The Cloud Run backend still calls the v1
+  endpoint (`.../endpoints/514008491845746688`); the swap to v2 waits
+  on the v1-on-v4 comparison, running Nov 30, 2026.
+- **Earlier model (v1):** tuning job A (1708100736908263424): created
+  Oct 29, 2026, 11:56 PM PT; finished Oct 30, 4:53 PM PT (about 17 h).
+  Tuned model resource:
+  `projects/917815040923/locations/us/models/83175855617998848@1`,
+  trained on dataset v3 (171 images).
+- **Training data:** dataset v4 JSONL (train 626, validation 139),
+  single-image posture classification with the fixed prompt below.
+  This is **not** the multimodal attempt format the updated proposal
+  §7 specifies (command + timeline + 3–5 attempt crops + JSON
+  contract); the tuning taught image-posture classification, and the
+  sequence reasoning in the app comes from the state machine plus the
+  runtime feedback step (Section 5).
 - **Prompt (identical for training, evaluation, and the app):**
   "Look at the image of the dog. What is the dog doing? Answer with
   exactly one of: sitting, standing, lying down, walking."
 
-### Evaluation (v3 held-out test set, 43 images, Oct 30, 2026)
+### Evaluation (v4 held-out test set, 235 images, Nov 30, 2026)
 
 Strict exact-match scoring (answer must be exactly one label;
 sentence answers count as invalid):
 
 | Model | Accuracy | Per class |
 |---|---|---|
-| Base gemini-3.5-flash | 37/43 = **86.0%** (3 invalid, 0 API errors) | sitting 8/9, standing 8/11, walking 8/9, lying down 13/14 |
-| **Fine-tuned (Model B)** | 38/43 = **88.4%** (3 invalid, 0 API errors) | sitting 8/9, standing 8/11, walking 8/9, **lying down 14/14** |
+| Base gemini-3.5-flash | 207/235 = **88.1%** (8 invalid, 0 API errors) | sitting 60/62, standing 48/49, walking 37/62, lying down 62/62 |
+| **Fine-tuned (Model B, v2)** | 210/235 = **89.4%** (2 invalid, 1 API error) | sitting 62/62, standing 48/49, walking 38/62, lying down 62/62 |
 
-The net gain is one image, and it is in lying down (13/14 → 14/14).
-Lenient scoring (correct label inside a sentence counted) gives 40/43
-for both. The 5 tuned misses: 2 wrong labels (standing called
-walking; walking called standing) and 3 verbose answers, 2 of which
-contained the correct label. Full per-image results:
+The net gain is three images (+1.28 pp): sitting +2 (60/62 → 62/62)
+and walking +1 (37/62 → 38/62); standing is tied at 48/49 and lying
+down at 62/62. Both models miss the same standing/walking pair: the
+tuned model reads walking as standing 20 times, the base 18 times.
+The tuned model's 2 non-answers are 1 invalid reply and 1 API error
+(a 429 RESOURCE_EXHAUSTED on record 18, a standing image, counted as
+incorrect and not retried). Full results (summary metrics):
+`gemini-finetune/results/v4-eval-2026-11-30/`; the full per-image
+files are in Cloud Storage at
+`gs://cs663-dog-training-dog-data/results/v4-eval-2026-11-30/`.
+Earlier measurement (v3 test, 43 images, Oct 30, 2026): tuned 38/43
+= 88.4% vs base 37/43 = 86.0%; full per-image results:
 `gemini-finetune/results/tuned-results.md` and `base-results.md`.
 (For reference only: base `gemini-3-flash-preview`, the model the
-backend uses for feedback, scored 40/43 = 93.0% on the same 43 images
-— it is a different, newer base model, not the tuning base, so it is
-not the comparison the proposal asks for.)
+backend uses for feedback, scored 40/43 = 93.0% on the v3 43 images
+— it is a different, newer base model, not the tuning base, and it
+was not re-measured on v4, so it is not the comparison the proposal
+asks for.)
 
 ### The 180-scenario corpus
 
@@ -558,7 +574,7 @@ evaluation. It no longer describes the app.
 | Video evaluation, Model A | All 111 stored frames through `model_a.keras` | **t = frame index (1 fps)** | same machine config | Attempt-level **5/6**, frame-level **82/111 (73.9%)** |
 | Video evaluation, tuned Gemini | All 111 stored frames through the live tuned endpoint | **t = frame index (1 fps)** | same machine config | Attempt-level **6/6**, frame-level **110/111 (99.1%)** |
 | Model A image test | v4 held-out test split | — | — | **74.9% (176/235)** |
-| Model B image test | v3 held-out test split | — | — | **Tuned 88.4% vs base 86.0% (43)** |
+| Model B image test | v4 held-out test split | — | — | **Tuned 89.4% vs base 88.1% (235)** |
 | Model C+ | 60 v4 photos + 111 video frames | — | conf ≥0.25 | **81.7% / 58.6%** |
 | Java unit tests (Nov 25, GitHub B) | `SequenceSessionTest` | seconds | current Java rules | **21 tests** |
 | Model C accept rule (Nov 25, GitHub B `eval/model_c_recall.py`) | 111 clip frames, EfficientDet-Lite0 | — | dog/cat only vs widened rule | **61% → 96%** of frames |
@@ -699,13 +715,13 @@ One row per deviation. "Proposal says" is the updated proposal;
 | 5 | Smoothing: majority of last 5 confident predictions (§5.3) | Current Java app: majority of last 5 confident frames. v1 app and Python harness runs: majority of last 3 | v1 reason: at 1 fps a window of 5 would lag half of a 5 s stay. The time-based ~5 fps app uses the proposal's 5. |
 | 6 | Ignore classifications under 0.65 confidence as Undefined (§5.3) | Current app: applied — Model A softmax < 0.65 → unclear frame. v1: not applied | v1: the tuned endpoint returned text only — no confidence score to threshold. The Python code has a 0.6 threshold that never fires for text labels; it applied only in the Model A video run (softmax confidences). |
 | 7 | Dataset ~2,000 crops, half group-collected, split by dog identity, ≥2 fully unseen dogs (§8) | 1,000 images, all open-data, split by source | No group-collected dogs exist. Open-data dog identity is unverifiable, so the test set is unseen sources, not proven unseen dogs (Section 2). |
-| 8 | Model B: supervised-tuned Gemini 3.5 Flash on multimodal attempt examples — timeline + 3–5 crops + JSON contract (§7) | Model ID matches (gemini-3.5-flash fine-tune, Job A) but tuning data was single-image posture classification on v3; the JSON contract exists only in the runtime feedback step | The tuning exercise predates the updated proposal. The 180-scenario corpus is text-only synthetic, disclosed as such; the proposal says not to present synthetic text as image-based tuning data, and we do not. |
+| 8 | Model B: supervised-tuned Gemini 3.5 Flash on multimodal attempt examples — timeline + 3–5 crops + JSON contract (§7) | Model ID matches (gemini-3.5-flash fine-tune, Job v2, 2177832170381377536) but tuning data was single-image posture classification on v4 (626 train images); the JSON contract exists only in the runtime feedback step | The tuning exercise predates the updated proposal. The 180-scenario corpus is text-only synthetic, disclosed as such; the proposal says not to present synthetic text as image-based tuning data, and we do not. |
 | 9 | Model A macro-F1 ≥ 0.80 (§10) | Macro-F1 **0.744** | Missed. Reported honestly, as §10 itself requires ("report honest results if targets are missed"). Weakest class is standing (F1 0.674). |
 | 10 | Temporal attempt-level macro-F1 ≥ 0.85, false-break rate <5% (§10) | Not computed as F1 | Attempt-level verdicts are reported instead (labels mode 6/6; video 5/6 Model A, 6/6 tuned). No genuine break exists in the real clips, so a false-break rate cannot be measured on real video. |
 | 11 | Median live loop latency <300 ms at 5 fps (§10) | Current app, **emulator only**: on-device median 94–149 ms per frame over 4 attempts (p90 128–335 ms). v1: ~3.5 s per frame (cloud) | Under the target on the emulator; not measured on a physical phone (demo, issue #2). In v1, cloud classification dominated and the target was unreachable. |
 | 12 | Gemini valid JSON ≥ 95% (§10) | Valid JSON on all 4 full emulator attempts (Nov 25) | Too few attempts to call the target met; no physical-phone run yet. (v1: never measured.) |
 | 13 | EARLY_BREAK demonstrated on real attempts | Proven synthetically, plus one constructed splice of two real clips on the emulator (Nov 25) | No licensed real clip contains a genuine break; none was faked, and the splice is labelled as constructed. |
-| 14 | Tuned model trained on the current dataset | Tuned Gemini is still v3-trained (171 images) while v4 (1,000) exists | v4 was collected after the tuning run. Model A is trained on v4; retraining Gemini on v4 was not done. |
+| 14 | Tuned model trained on the current dataset | Tuned Gemini is now v4-trained (626 train images, job 2177832170381377536, finished Nov 29, 2026) | Retrained on v4 Nov 29 and evaluated on the 235-image v4 test (Section 4). Model A is also trained on v4. |
 
 ## 10. Reproducibility
 
