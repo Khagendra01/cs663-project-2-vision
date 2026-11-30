@@ -1,0 +1,33 @@
+{
+  "attempt_id": "sit05_attempt02",
+  "command": "sit",
+  "source_video_url": "https://www.youtube.com/watch?v=eB5RiYOWVsY",
+  "source_id": "sit05",
+  "clip_path": "clips/sit05_attempt02.mp4",
+  "frames": [
+    "sit05_attempt02_f01.jpg",
+    "sit05_attempt02_f02.jpg",
+    "sit05_attempt02_f03.jpg",
+    "sit05_attempt02_f04.jpg",
+    "sit05_attempt02_f05.jpg",
+    "sit05_attempt02_f06.jpg",
+    "sit05_attempt02_f07.jpg",
+    "sit05_attempt02_f08.jpg"
+  ],
+  "frame_postures": [
+    "standing",
+    "standing",
+    "standing",
+    "sitting",
+    "sitting",
+    "sitting",
+    "unclear",
+    "lying down"
+  ],
+  "start_posture": "standing",
+  "target_posture": "sitting",
+  "time_to_target_s": 3,
+  "break_time_s": 7,
+  "verdict": "EARLY_BREAK",
+  "coaching_note": "Reward the sit while the dog is still upright instead of letting the lure drift down to the ground, which pulls the dog into a down."
+}

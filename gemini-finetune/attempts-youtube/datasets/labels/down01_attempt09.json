@@ -1,0 +1,41 @@
+{
+  "attempt_id": "down01_attempt09",
+  "command": "down",
+  "source_video_url": "https://www.youtube.com/watch?v=hY3hnV9RPX0",
+  "source_id": "down01",
+  "clip_path": "clips/down01_attempt09.mp4",
+  "frames": [
+    "down01_attempt09_f01.jpg",
+    "down01_attempt09_f02.jpg",
+    "down01_attempt09_f03.jpg",
+    "down01_attempt09_f04.jpg",
+    "down01_attempt09_f05.jpg",
+    "down01_attempt09_f06.jpg",
+    "down01_attempt09_f07.jpg",
+    "down01_attempt09_f08.jpg",
+    "down01_attempt09_f09.jpg",
+    "down01_attempt09_f10.jpg",
+    "down01_attempt09_f11.jpg",
+    "down01_attempt09_f12.jpg"
+  ],
+  "frame_postures": [
+    "unclear",
+    "unclear",
+    "walking",
+    "standing",
+    "standing",
+    "standing",
+    "standing",
+    "standing",
+    "standing",
+    "lying down",
+    "walking",
+    "unclear"
+  ],
+  "start_posture": "unclear",
+  "target_posture": "lying down",
+  "time_to_target_s": 9,
+  "break_time_s": 10,
+  "verdict": "EARLY_BREAK",
+  "coaching_note": "Reward the down the moment the dog is flat, before it has a chance to pop back up."
+}

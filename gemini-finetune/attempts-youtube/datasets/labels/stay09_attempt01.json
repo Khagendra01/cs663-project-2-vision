@@ -1,0 +1,33 @@
+{
+  "attempt_id": "stay09_attempt01",
+  "command": "stay",
+  "source_video_url": "https://www.youtube.com/watch?v=b7d2Ef0rXQY",
+  "source_id": "stay09",
+  "clip_path": "clips/stay09_attempt01.mp4",
+  "frames": [
+    "stay09_attempt01_f01.jpg",
+    "stay09_attempt01_f02.jpg",
+    "stay09_attempt01_f03.jpg",
+    "stay09_attempt01_f04.jpg",
+    "stay09_attempt01_f05.jpg",
+    "stay09_attempt01_f06.jpg",
+    "stay09_attempt01_f07.jpg",
+    "stay09_attempt01_f08.jpg"
+  ],
+  "frame_postures": [
+    "lying down",
+    "lying down",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "lying down",
+    "lying down"
+  ],
+  "start_posture": "lying down",
+  "target_posture": "lying down",
+  "time_to_target_s": 0,
+  "break_time_s": null,
+  "verdict": "UNCERTAIN",
+  "coaching_note": "Keep the camera on one continuous take so the down-stay can be judged from start to finish."
+}

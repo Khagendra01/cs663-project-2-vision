@@ -1,0 +1,37 @@
+{
+  "attempt_id": "down02_attempt05",
+  "command": "down",
+  "source_video_url": "https://www.youtube.com/watch?v=ugNWDPwSxyk",
+  "source_id": "down02",
+  "clip_path": "clips/down02_attempt05.mp4",
+  "frames": [
+    "down02_attempt05_f01.jpg",
+    "down02_attempt05_f02.jpg",
+    "down02_attempt05_f03.jpg",
+    "down02_attempt05_f04.jpg",
+    "down02_attempt05_f05.jpg",
+    "down02_attempt05_f06.jpg",
+    "down02_attempt05_f07.jpg",
+    "down02_attempt05_f08.jpg",
+    "down02_attempt05_f09.jpg",
+    "down02_attempt05_f10.jpg"
+  ],
+  "frame_postures": [
+    "standing",
+    "standing",
+    "sitting",
+    "sitting",
+    "lying down",
+    "lying down",
+    "lying down",
+    "sitting",
+    "sitting",
+    "sitting"
+  ],
+  "start_posture": "standing",
+  "target_posture": "lying down",
+  "time_to_target_s": 4,
+  "break_time_s": 7,
+  "verdict": "EARLY_BREAK",
+  "coaching_note": "Reward the down sooner, while the dog is still flat, so it learns to stay down."
+}

@@ -1,0 +1,41 @@
+{
+  "attempt_id": "down01_attempt07",
+  "command": "down",
+  "source_video_url": "https://www.youtube.com/watch?v=hY3hnV9RPX0",
+  "source_id": "down01",
+  "clip_path": "clips/down01_attempt07.mp4",
+  "frames": [
+    "down01_attempt07_f01.jpg",
+    "down01_attempt07_f02.jpg",
+    "down01_attempt07_f03.jpg",
+    "down01_attempt07_f04.jpg",
+    "down01_attempt07_f05.jpg",
+    "down01_attempt07_f06.jpg",
+    "down01_attempt07_f07.jpg",
+    "down01_attempt07_f08.jpg",
+    "down01_attempt07_f09.jpg",
+    "down01_attempt07_f10.jpg",
+    "down01_attempt07_f11.jpg",
+    "down01_attempt07_f12.jpg"
+  ],
+  "frame_postures": [
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "standing",
+    "standing",
+    "standing",
+    "sitting"
+  ],
+  "start_posture": "sitting",
+  "target_posture": "lying down",
+  "time_to_target_s": null,
+  "break_time_s": 11,
+  "verdict": "EARLY_BREAK",
+  "coaching_note": "Hold the lure still at the floor a beat longer so the elbows settle before you reward."
+}

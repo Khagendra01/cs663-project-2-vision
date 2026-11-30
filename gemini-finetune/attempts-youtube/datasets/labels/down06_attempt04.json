@@ -1,0 +1,37 @@
+{
+  "attempt_id": "down06_attempt04",
+  "command": "down",
+  "source_video_url": "https://www.youtube.com/watch?v=qq6QcLD7FAU",
+  "source_id": "down06",
+  "clip_path": "clips/down06_attempt04.mp4",
+  "frames": [
+    "down06_attempt04_f01.jpg",
+    "down06_attempt04_f02.jpg",
+    "down06_attempt04_f03.jpg",
+    "down06_attempt04_f04.jpg",
+    "down06_attempt04_f05.jpg",
+    "down06_attempt04_f06.jpg",
+    "down06_attempt04_f07.jpg",
+    "down06_attempt04_f08.jpg",
+    "down06_attempt04_f09.jpg",
+    "down06_attempt04_f10.jpg"
+  ],
+  "frame_postures": [
+    "lying down",
+    "lying down",
+    "lying down",
+    "standing",
+    "standing",
+    "standing",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down"
+  ],
+  "start_posture": "lying down",
+  "target_posture": "lying down",
+  "time_to_target_s": 0,
+  "break_time_s": 3,
+  "verdict": "EARLY_BREAK",
+  "coaching_note": "Reward the down right away so the dog does not pop up off the mat between reps."
+}

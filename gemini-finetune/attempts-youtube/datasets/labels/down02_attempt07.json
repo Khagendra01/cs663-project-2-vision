@@ -1,0 +1,43 @@
+{
+  "attempt_id": "down02_attempt07",
+  "command": "down",
+  "source_video_url": "https://www.youtube.com/watch?v=ugNWDPwSxyk",
+  "source_id": "down02",
+  "clip_path": "clips/down02_attempt07.mp4",
+  "frames": [
+    "down02_attempt07_f01.jpg",
+    "down02_attempt07_f02.jpg",
+    "down02_attempt07_f03.jpg",
+    "down02_attempt07_f04.jpg",
+    "down02_attempt07_f05.jpg",
+    "down02_attempt07_f06.jpg",
+    "down02_attempt07_f07.jpg",
+    "down02_attempt07_f08.jpg",
+    "down02_attempt07_f09.jpg",
+    "down02_attempt07_f10.jpg",
+    "down02_attempt07_f11.jpg",
+    "down02_attempt07_f12.jpg",
+    "down02_attempt07_f13.jpg"
+  ],
+  "frame_postures": [
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "standing",
+    "walking"
+  ],
+  "start_posture": "lying down",
+  "target_posture": "lying down",
+  "time_to_target_s": 0,
+  "break_time_s": 6,
+  "verdict": "EARLY_BREAK",
+  "coaching_note": "When the dog breaks the down, guide it back without a fuss and reward only the settled down."
+}

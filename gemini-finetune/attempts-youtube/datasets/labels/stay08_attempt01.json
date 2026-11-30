@@ -1,0 +1,41 @@
+{
+  "attempt_id": "stay08_attempt01",
+  "command": "stay",
+  "source_video_url": "https://www.youtube.com/watch?v=xGy_awTyuIw",
+  "source_id": "stay08",
+  "clip_path": "clips/stay08_attempt01.mp4",
+  "frames": [
+    "stay08_attempt01_f01.jpg",
+    "stay08_attempt01_f02.jpg",
+    "stay08_attempt01_f03.jpg",
+    "stay08_attempt01_f04.jpg",
+    "stay08_attempt01_f05.jpg",
+    "stay08_attempt01_f06.jpg",
+    "stay08_attempt01_f07.jpg",
+    "stay08_attempt01_f08.jpg",
+    "stay08_attempt01_f09.jpg",
+    "stay08_attempt01_f10.jpg",
+    "stay08_attempt01_f11.jpg",
+    "stay08_attempt01_f12.jpg"
+  ],
+  "frame_postures": [
+    "walking",
+    "standing",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting"
+  ],
+  "start_posture": "walking",
+  "target_posture": "sitting",
+  "time_to_target_s": 2,
+  "break_time_s": null,
+  "verdict": "SUCCESS",
+  "coaching_note": "Wait for the full sit before cueing stay, then reward the hold."
+}

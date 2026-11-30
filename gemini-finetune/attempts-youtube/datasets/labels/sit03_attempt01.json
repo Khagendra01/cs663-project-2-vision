@@ -1,0 +1,35 @@
+{
+  "attempt_id": "sit03_attempt01",
+  "command": "sit",
+  "source_video_url": "https://www.youtube.com/watch?v=YhD3JsdRo5E",
+  "source_id": "sit03",
+  "clip_path": "clips/sit03_attempt01.mp4",
+  "frames": [
+    "sit03_attempt01_f01.jpg",
+    "sit03_attempt01_f02.jpg",
+    "sit03_attempt01_f03.jpg",
+    "sit03_attempt01_f04.jpg",
+    "sit03_attempt01_f05.jpg",
+    "sit03_attempt01_f06.jpg",
+    "sit03_attempt01_f07.jpg",
+    "sit03_attempt01_f08.jpg",
+    "sit03_attempt01_f09.jpg"
+  ],
+  "frame_postures": [
+    "standing",
+    "standing",
+    "standing",
+    "sitting",
+    "sitting",
+    "sitting",
+    "standing",
+    "sitting",
+    "sitting"
+  ],
+  "start_posture": "standing",
+  "target_posture": "sitting",
+  "time_to_target_s": 3,
+  "break_time_s": 6,
+  "verdict": "EARLY_BREAK",
+  "coaching_note": "Reward the sit right away while the dog is still in position instead of waiting, so it does not pop back up between treats."
+}

@@ -1,0 +1,39 @@
+{
+  "attempt_id": "down02_attempt04",
+  "command": "down",
+  "source_video_url": "https://www.youtube.com/watch?v=ugNWDPwSxyk",
+  "source_id": "down02",
+  "clip_path": "clips/down02_attempt04.mp4",
+  "frames": [
+    "down02_attempt04_f01.jpg",
+    "down02_attempt04_f02.jpg",
+    "down02_attempt04_f03.jpg",
+    "down02_attempt04_f04.jpg",
+    "down02_attempt04_f05.jpg",
+    "down02_attempt04_f06.jpg",
+    "down02_attempt04_f07.jpg",
+    "down02_attempt04_f08.jpg",
+    "down02_attempt04_f09.jpg",
+    "down02_attempt04_f10.jpg",
+    "down02_attempt04_f11.jpg"
+  ],
+  "frame_postures": [
+    "walking",
+    "standing",
+    "standing",
+    "standing",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "lying down",
+    "lying down",
+    "lying down"
+  ],
+  "start_posture": "walking",
+  "target_posture": "lying down",
+  "time_to_target_s": 8,
+  "break_time_s": null,
+  "verdict": "SUCCESS",
+  "coaching_note": "Nice and calm - reward the down while the dog is still settled."
+}

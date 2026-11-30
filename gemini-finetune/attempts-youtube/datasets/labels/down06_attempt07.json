@@ -1,0 +1,37 @@
+{
+  "attempt_id": "down06_attempt07",
+  "command": "down",
+  "source_video_url": "https://www.youtube.com/watch?v=qq6QcLD7FAU",
+  "source_id": "down06",
+  "clip_path": "clips/down06_attempt07.mp4",
+  "frames": [
+    "down06_attempt07_f01.jpg",
+    "down06_attempt07_f02.jpg",
+    "down06_attempt07_f03.jpg",
+    "down06_attempt07_f04.jpg",
+    "down06_attempt07_f05.jpg",
+    "down06_attempt07_f06.jpg",
+    "down06_attempt07_f07.jpg",
+    "down06_attempt07_f08.jpg",
+    "down06_attempt07_f09.jpg",
+    "down06_attempt07_f10.jpg"
+  ],
+  "frame_postures": [
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down"
+  ],
+  "start_posture": "lying down",
+  "target_posture": "lying down",
+  "time_to_target_s": 0,
+  "break_time_s": null,
+  "verdict": "SUCCESS",
+  "coaching_note": "Keep rewarding the dog on the mat so the long down-stay holds."
+}

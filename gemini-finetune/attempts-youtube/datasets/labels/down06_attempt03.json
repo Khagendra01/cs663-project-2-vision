@@ -1,0 +1,37 @@
+{
+  "attempt_id": "down06_attempt03",
+  "command": "down",
+  "source_video_url": "https://www.youtube.com/watch?v=qq6QcLD7FAU",
+  "source_id": "down06",
+  "clip_path": "clips/down06_attempt03.mp4",
+  "frames": [
+    "down06_attempt03_f01.jpg",
+    "down06_attempt03_f02.jpg",
+    "down06_attempt03_f03.jpg",
+    "down06_attempt03_f04.jpg",
+    "down06_attempt03_f05.jpg",
+    "down06_attempt03_f06.jpg",
+    "down06_attempt03_f07.jpg",
+    "down06_attempt03_f08.jpg",
+    "down06_attempt03_f09.jpg",
+    "down06_attempt03_f10.jpg"
+  ],
+  "frame_postures": [
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down",
+    "standing",
+    "standing",
+    "sitting",
+    "sitting",
+    "lying down"
+  ],
+  "start_posture": "lying down",
+  "target_posture": "lying down",
+  "time_to_target_s": 0,
+  "break_time_s": 5,
+  "verdict": "EARLY_BREAK",
+  "coaching_note": "Reward the down while the dog is still lying on the mat so it does not get up to follow you."
+}

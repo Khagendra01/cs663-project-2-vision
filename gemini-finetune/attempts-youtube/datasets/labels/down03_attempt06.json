@@ -1,0 +1,41 @@
+{
+  "attempt_id": "down03_attempt06",
+  "command": "down",
+  "source_video_url": "https://www.youtube.com/watch?v=dvha29ZZiMA",
+  "source_id": "down03",
+  "clip_path": "clips/down03_attempt06.mp4",
+  "frames": [
+    "down03_attempt06_f01.jpg",
+    "down03_attempt06_f02.jpg",
+    "down03_attempt06_f03.jpg",
+    "down03_attempt06_f04.jpg",
+    "down03_attempt06_f05.jpg",
+    "down03_attempt06_f06.jpg",
+    "down03_attempt06_f07.jpg",
+    "down03_attempt06_f08.jpg",
+    "down03_attempt06_f09.jpg",
+    "down03_attempt06_f10.jpg",
+    "down03_attempt06_f11.jpg",
+    "down03_attempt06_f12.jpg"
+  ],
+  "frame_postures": [
+    "standing",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "standing",
+    "walking",
+    "walking",
+    "walking",
+    "standing",
+    "standing"
+  ],
+  "start_posture": "standing",
+  "target_posture": "lying down",
+  "time_to_target_s": null,
+  "break_time_s": 6,
+  "verdict": "EARLY_BREAK",
+  "coaching_note": "Keep the lure low and close to the puppy's nose so it follows down instead of standing up to walk after the treat."
+}

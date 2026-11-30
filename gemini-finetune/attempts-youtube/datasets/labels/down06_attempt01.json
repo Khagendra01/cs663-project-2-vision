@@ -1,0 +1,37 @@
+{
+  "attempt_id": "down06_attempt01",
+  "command": "down",
+  "source_video_url": "https://www.youtube.com/watch?v=qq6QcLD7FAU",
+  "source_id": "down06",
+  "clip_path": "clips/down06_attempt01.mp4",
+  "frames": [
+    "down06_attempt01_f01.jpg",
+    "down06_attempt01_f02.jpg",
+    "down06_attempt01_f03.jpg",
+    "down06_attempt01_f04.jpg",
+    "down06_attempt01_f05.jpg",
+    "down06_attempt01_f06.jpg",
+    "down06_attempt01_f07.jpg",
+    "down06_attempt01_f08.jpg",
+    "down06_attempt01_f09.jpg",
+    "down06_attempt01_f10.jpg"
+  ],
+  "frame_postures": [
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "lying down",
+    "lying down"
+  ],
+  "start_posture": "sitting",
+  "target_posture": "lying down",
+  "time_to_target_s": 8,
+  "break_time_s": null,
+  "verdict": "SUCCESS",
+  "coaching_note": "Keep the lure low and still on the mat so the dog settles into the down instead of pawing at your hand."
+}

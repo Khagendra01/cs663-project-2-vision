@@ -1,0 +1,37 @@
+{
+  "attempt_id": "sit07_attempt01",
+  "command": "sit",
+  "source_video_url": "https://www.youtube.com/watch?v=XyHtBF5b_fA",
+  "source_id": "sit07",
+  "clip_path": "clips/sit07_attempt01.mp4",
+  "frames": [
+    "sit07_attempt01_f01.jpg",
+    "sit07_attempt01_f02.jpg",
+    "sit07_attempt01_f03.jpg",
+    "sit07_attempt01_f04.jpg",
+    "sit07_attempt01_f05.jpg",
+    "sit07_attempt01_f06.jpg",
+    "sit07_attempt01_f07.jpg",
+    "sit07_attempt01_f08.jpg",
+    "sit07_attempt01_f09.jpg",
+    "sit07_attempt01_f10.jpg"
+  ],
+  "frame_postures": [
+    "standing",
+    "standing",
+    "standing",
+    "standing",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting"
+  ],
+  "start_posture": "standing",
+  "target_posture": "sitting",
+  "time_to_target_s": 4,
+  "break_time_s": null,
+  "verdict": "SUCCESS",
+  "coaching_note": "Lure the nose up and back over the head in one slow arc instead of letting the dog sniff the floor first."
+}
