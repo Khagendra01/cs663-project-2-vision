@@ -293,62 +293,82 @@ def _lane(c, x, y, w, h, label):
     spaced(c, x + 12, y + h - 18, label, BOLD, 11.5, 1.2)
 
 
-def architecture_slide(c, s):
-    """A simplified, slide-sized version of Figure 1 of the report.
+def _box2(c, x, y, w, h, title, lines, tsize=13, lsize=11):
+    """Compact box: title near the top, lines tightly below (for short boxes)."""
+    c.setLineWidth(1.0)
+    c.roundRect(x, y, w, h, 6, stroke=1, fill=0)
+    c.setFont(BOLD, tsize)
+    c.drawCentredString(x + w / 2, y + h - 17, title)
+    c.setFont(ROMAN, lsize)
+    for i, ln in enumerate(lines):
+        c.drawCentredString(x + w / 2, y + h - 32 - i * (lsize + 3), ln)
 
-    The report's figure carries more detail than can be read when projected,
-    so the slide keeps the same boxes and arrows with shorter text."""
+
+def architecture_slide(c, s):
+    """Fast phone judgment plus a separate whole-attempt cloud review.
+
+    Separate models with separate jobs: C gates A on the phone, timing rules
+    decide locally, and the video-trained v3 reviews the ordered attempt
+    frames in the cloud without overwriting the phone verdict."""
     header(c, s)
     c.setFillColor(INK)
     c.setStrokeColor(INK)
     lane_r = 606
-    # Phone lane and its four boxes.
-    _lane(c, MARGIN, 318, lane_r - MARGIN, 172, "PHONE   (ON DEVICE, WORKS OFFLINE)")
-    bw, bh, by = 118, 118, 334
-    xs = [72, 207, 342, 477]
-    phone = [("Camera", ["CameraX frames", "made upright", "up to ~5 fps"]),
-             ("Model C", ["EfficientDet-Lite0", "is there a dog,", "and where?"]),
-             ("Model A", ["MobileNetV3Small", "trained by us", "posture per frame"]),
-             ("State machine", ["READY gate + timer", "gives the verdict", "on the phone"])]
-    for x, (t, ls) in zip(xs, phone):
-        _box(c, x, by, bw, bh, t, ls)
-    for i in range(3):
-        _arrow(c, [(xs[i] + bw, by + bh / 2), (xs[i + 1], by + bh / 2)])
+    # Phone lane: Camera feeds C and A in parallel; both feed the timing rules.
+    _lane(c, MARGIN, 330, lane_r - MARGIN, 160, "PHONE — IMMEDIATE JUDGMENT (WORKS OFFLINE)")
+    _box(c, 72, 356, 110, 108, "Camera input", ["CameraX or replay", "upright frames", "+ timestamps"], tsize=15)
+    _box2(c, 194, 410, 160, 54, "Model C: find the dog", ["EfficientDet-Lite0", "box + presence gate"])
+    _box2(c, 194, 352, 160, 54, "Model A: read posture", ["MobileNetV3Small", "whole frame → posture"])
+    _box(c, 362, 356, 144, 108, "Timing rules",
+         ["not a model", "READY gate + timers", "SUCCESS, EARLY_BREAK,", "UNCERTAIN"], tsize=15, lsize=11.5)
+    _box(c, 514, 356, 84, 108, "Verdict", ["spoken cue", "+ vibration", "shown at once"], tsize=14, lsize=12)
+    _arrow(c, [(182, 437), (194, 437)])
+    _arrow(c, [(182, 379), (194, 379)])
+    _arrow(c, [(354, 437), (362, 437)])
+    _arrow(c, [(354, 379), (362, 379)])
+    _arrow(c, [(506, 410), (514, 410)])
+    _arrow(c, [(598, 430), (626, 430)])
+    # Attempt evidence buffer between the lanes.
+    c.setLineWidth(1.0)
+    c.roundRect(72, 300, 338, 22, 5, stroke=1, fill=0)
+    c.setFont(ROMAN, 11.5)
+    c.drawCentredString(241, 307.5, "Attempt buffer: ordered frames + timestamps (6–15)")
+    _arrow(c, [(127, 356), (127, 322)])
+    _arrow(c, [(400, 356), (400, 322)])
+    c.setFont(ROMAN, 10.5)
+    c.drawString(406, 340, "START / end")
+    # Cloud lane: the v3 review path is the main line; v2 and base support it.
+    _lane(c, MARGIN, 96, lane_r - MARGIN, 196, "CLOUD — WHOLE-ATTEMPT REVIEW")
+    _box(c, 72, 186, 150, 84, "Cloud Run API", ["validates frames", "calls v3 endpoint"], tsize=14.5)
+    _box(c, 234, 186, 178, 84, "Model B v3: review",
+         ["Gemini fine-tuned on 62", "hand-curated video attempts", "judgment + coaching note"], tsize=14.5, lsize=12)
+    _box2(c, 424, 228, 182, 44, "Model B v2 (supporting)", ["checks decisive frames"], tsize=12.5, lsize=11)
+    _box2(c, 424, 178, 182, 44, "Base Gemini (supporting)", ["existing coaching tip"], tsize=12.5, lsize=11)
+    c.setLineWidth(1.0)
+    c.roundRect(72, 112, 534, 24, 5, stroke=1, fill=0)
+    c.setFont(ROMAN, 11)
+    c.drawCentredString(339, 120, "Attempt log: outputs kept separately · version, frame times, latency")
+    _arrow(c, [(150, 300), (150, 270)])
+    _arrow(c, [(222, 228), (234, 228)])
+    _arrow(c, [(412, 200), (418, 200), (418, 158), (626, 158)])
+    _arrow(c, [(470, 356), (470, 272)])
+    c.setFont(ROMAN, 10.5)
+    c.drawRightString(464, 278, "decisive frames")
+    _arrow(c, [(558, 356), (558, 222)])
+    c.drawRightString(552, 278, "verdict facts")
+    _arrow(c, [(606, 250), (626, 250)])
+    _arrow(c, [(606, 200), (626, 200)])
+    _arrow(c, [(320, 186), (320, 136)])
+    # Optional READY assistance: v2 can help open READY before START.
+    _arrow(c, [(500, 272), (500, 356)], dashed=True)
+    c.setFont(ROMAN, 10.5)
+    c.drawString(506, 316, "READY help")
     # Result card spanning both lanes on the right.
     card_x, card_w = 626, W - MARGIN - 626
-    _box(c, card_x, 78, card_w, 412, "Result card",
-         ["", "verdict + time", "spoken cue", "+ vibration", "", "Model B check:", "VERIFIED /",
-          "DISPUTED /", "PARTLY /", "NOT CHECKED", "", "coaching tip", "", "CSV + JSON log"], tsize=15, lsize=12.5)
-    _arrow(c, [(xs[3] + bw, by + bh - 30), (card_x, by + bh - 30)])
-    # Cloud lane and its three boxes: the offline v3 evaluation path, the live
-    # Model B check, and base Gemini.
-    _lane(c, MARGIN, 78, lane_r - MARGIN, 222, "CLOUD")
-    v3_x, v3_w, mb_x, mb_w, gb_x, gb_w, cb_y, cb_h = 72, 158, 246, 164, 426, 164, 108, 118
-    _box(c, v3_x, cb_y, v3_w, cb_h, "Model B v3",
-         ["video-trained", "attempt frames in,", "verdict out", "offline eval: 13/15", "tie: live keeps v2"])
-    _box(c, mb_x, cb_y, mb_w, cb_h, "Model B", ["fine-tuned", "gemini-3.5-flash", "checks the verdict"])
-    _box(c, gb_x, cb_y, gb_w, cb_h, "Base Gemini", ["gemini-3-flash", "-preview", "writes a coaching tip"])
-    # Offline evaluation path: recorded attempt frames to the video-trained v3.
-    _arrow(c, [(130, by), (130, cb_y + cb_h)], dashed=True)
-    c.setFont(ROMAN, 12)
-    c.drawString(138, 244, "attempt frames")
-    c.drawString(138, 230, "offline eval")
-    # State machine -> Model B (2-3 decisive frames) and -> base Gemini.
-    _arrow(c, [(500, by), (500, 310), (328, 310), (328, cb_y + cb_h)])
-    c.setFont(ROMAN, 12)
-    c.drawString(340, 274, "2-3 decisive frames")
-    c.drawString(340, 260, "after the verdict")
-    _arrow(c, [(572, by), (572, cb_y + cb_h)])
-    c.drawRightString(566, 244, "verdict +")
-    c.drawRightString(566, 230, "timeline")
-    _arrow(c, [(mb_x + mb_w, cb_y + 60), (gb_x, cb_y + 60)])
-    _arrow(c, [(gb_x + gb_w, cb_y + 30), (card_x, cb_y + 30)])
-    _arrow(c, [(328, cb_y), (328, 92), (card_x, 92)])
-    # READY tie-break: one Model C crop to Model B when Model A is unsure.
-    _arrow(c, [(238, by), (238, cb_y + 30), (mb_x, cb_y + 30)], dashed=True)
-    c.setFont(ROMAN, 12)
-    for i, ln in enumerate(["Cloud Run", "service; models", "on Vertex AI."]):
-        c.drawString(145, 288 - i * 14.5, ln)
+    _box(c, card_x, 96, card_w, 394, "Result card",
+         ["", "phone verdict", "+ timing", "", "v3 attempt review:", "agrees / differs /", "inconclusive", "",
+          "v3 coaching note", "", "v2 frame check:", "VERIFIED /", "DISPUTED /", "PARTLY /", "NOT CHECKED", "",
+          "CSV + JSON log"], tsize=15, lsize=12)
     yb = caption(c, s["caption"], MARGIN, 68, MAXW, size=11.5, centred=True)
     check_floor(yb, FLOOR - 6, s["title"])
 
@@ -428,70 +448,65 @@ SLIDES = [
             "vibrates the result, so the trainer can keep their eyes on the dog."},
 
     # Architecture
-    {"kind": "architecture", "section": (2, "Architecture"), "title": "Architecture", "time": 55,
-     "caption": "A simplified Figure 1 of the report. Solid: per-attempt data flow. Dashed: READY tie-break "
-                "and offline v3 path. Cloud steps never change the verdict; offline the card says NOT CHECKED.",
-     "say": "On the phone, the camera feeds Model C, a detector that finds the dog, and then Model A, our posture "
-            "classifier, on every frame. A state machine times the attempt and gives the verdict, all on the "
-            "phone, so it works offline. Apart from an optional READY tie-break, we call the cloud only after "
-            "the verdict: our fine-tuned Gemini, Model B, re-checks the two or three frames that decided it, and "
-            "base Gemini writes a coaching tip. The cloud can annotate the verdict but never changes it, so the "
-            "verdict never waits on the network. We also fine-tuned a second Gemini, v3, on whole video attempts "
-            "we curated; it runs in offline evaluation and tied its base, so the live check keeps v2."},
+    {"kind": "architecture", "section": (2, "Architecture"), "title": "Fast phone judgment + video-attempt review",
+     "time": 55,
+     "caption": "C checks presence. A reads posture. Timing rules decide locally. B v3 reviews the ordered attempt "
+                "frames and adds its own judgment and coaching. Dashed: optional READY assistance.",
+     "say": "These are separate models with different jobs. C finds a candidate dog, and its presence gate decides "
+            "whether A's posture reading counts. A still receives the whole frame because cropping reduced accuracy "
+            "in our experiment. The timing rules produce the phone's verdict. We also send ordered frames from the "
+            "attempt to our video-trained Gemini v3. Its judgment and coaching appear separately on the result "
+            "card. It can expose a disagreement, but it cannot overwrite the phone's result. The existing "
+            "photo-trained v2 model still checks decisive frames and can help the READY gate before an attempt "
+            "starts."},
 
     # Models
-    {"kind": "table", "section": (3, "Models"), "title": "The models", "time": 55, "size": 14, "pad": 10,
-     "headers": ["Model", "Runs on", "Customization", "Input to output", "Next step"],
-     "colw": [164, 68, 146, 158, 136], "bold_first": True,
+    {"kind": "table", "section": (3, "Models"), "title": "Different models, different jobs", "time": 50,
+     "size": 13.5, "pad": 9,
+     "headers": ["Model", "Job and training", "Measured result"],
+     "colw": [190, 262, 220], "bold_first": True,
      "rows": [
-         ["Model C: EfficientDet-Lite0", "Phone", "Pretrained (COCO, int8)", "Camera frame to dog box and score",
-          "No dog, no judgement; its crop goes to Model B"],
-         ["Model A: MobileNetV3Small", "Phone", "Fine-tuned by us on dataset v4", "Whole frame (224 x 224) to "
-          "posture", "State machine (analysis capped at about 5 fps)"],
-         ["Model B: gemini-3.5-flash", "Cloud", "Supervised fine-tuning on Vertex AI (v2)", "Dog crop and prompt "
-          "to one posture word", "Checks the verdict on the result card"],
-         ["Model B v3: gemini-3.5-flash", "Cloud, offline", "88-attempt dataset; fine-tuned on 62",
-          "Attempt frames to verdict", "13/15 tie; live keeps v2"],
-         ["Base Gemini: gemini-3-flash-preview", "Cloud", "Pretrained", "Verdict facts and a frame to a "
-          "coaching tip", "Result card"],
+         ["Model A: MobileNetV3Small", "Student fine-tune on 626 v4 training images; posture on phone",
+          "176/235, 74.9%; frozen-backbone baseline 159/235, 67.7%"],
+         ["Model B v2: Gemini", "Fine-tuned on 626 individual images; frame checks and READY assistance",
+          "210/235, 89.4%; base 207/235, 88.1%"],
+         ["Model B v3: Gemini", "Fine-tuned on 62 hand-curated video attempts; whole-attempt review",
+          "13/15, 86.7%; base 13/15, 86.7%: tie"],
+         ["Model C: EfficientDet-Lite0", "Pretrained detector in app; presence gate and boxes",
+          "Widened-rule detection 96% on 111 development frames, not held out"],
+         ["Model C study: YOLOv8n", "Offline detector comparison; not the app detector",
+          "Found dogs in 49/60 photos and 65/111 video frames"],
      ],
-     "say": "Model C, a pretrained detector, answers is there a dog and where; no frame is judged without it. "
-            "Model A, MobileNetV3Small, which we fine-tuned ourselves, names the posture on every frame and is "
-            "fast enough for the phone. Model B is gemini-3.5-flash, which we fine-tuned on Vertex AI. It is more "
-            "accurate than Model A but takes seconds per call, so it checks the verdict instead of making it. A "
-            "second fine-tune, v3, learned from whole video attempts instead of photos; it tied its base at 13 "
-            "of 15 held-out attempts, so the app keeps v2. Base Gemini turns the result into one coaching tip."},
+     "note": "Base Gemini also supplies the existing coaching text. It is not another student-trained model.",
+     "say": "A is our fast posture model. B has two versions with different inputs: v2 reads individual images, "
+            "and v3 reads a sequence from one attempt. We hand-curated the video attempts and fine-tuned v3 on "
+            "them. v3 tied its base on fifteen held-out attempts, so we are not claiming an accuracy gain. C is "
+            "pretrained. EfficientDet runs in the app; YOLO was our offline comparison."},
 
     # Data and training
-    {"kind": "columns", "section": (4, "Data and training"), "title": "Data and training", "time": 50,
+    {"kind": "columns", "section": (4, "Data and training"), "title": "Images and whole video attempts", "time": 50,
      "cols": [
-         ("Datasets", [
-             "Dataset v4 (images): 1,000 licensed Wikimedia Commons images, 250 per class: sitting, standing, "
-             "lying down, walking.",
-             "Split by uploader: train 626 / validation 139 / test 235, shared by Models A and B.",
-             "Attempt dataset (video), curated by us: 88 whole attempts cut from 22 YouTube videos, 1,079 frames, "
-             "every frame hand-labeled with its posture and each attempt with its verdict.",
-             "Split by source video: train 62 / validation 11 / test 15. Verdicts: 50 SUCCESS, 29 EARLY_BREAK, "
-             "9 UNCERTAIN.",
-             "Limits: the v4 dogs are stock, not ours, and 4 cropped copies cross the splits. The video is "
-             "public YouTube, so only its labels are in the repo.",
+         ("Image dataset v4 → A and B v2", [
+             "1,000 labeled images, 250 per posture (963 photos, 37 frames).",
+             "Train 626 · Validation 139 · Test 235, split by source group.",
+             "A: 15 head epochs, then 8 fine-tuning epochs; TFLite 1.95 MB.",
+             "B v2: 1 epoch of supervised tuning, adapter size 4.",
+             "Limits: stock dogs; 0 shared source groups, 4 cropped-copy pairs cross splits.",
          ]),
-         ("Training", [
-             "Model A: a new head on a frozen backbone (15 epochs), then the top 30 layers (8 epochs); exported "
-             "to TFLite, 1.95 MB.",
-             "Model B (v2), trained on photos: Vertex AI supervised tuning of gemini-3.5-flash on the v4 training "
-             "split; 1 epoch, adapter size 4.",
-             "Model B v3 (Nov 30), trained on video: supervised tuning on the 62 training attempts; tied its base "
-             "at 13/15 on held-out attempts, so the app keeps v2.",
+         ("Hand-curated video attempts → B v3", [
+             "88 attempts, 1,079 hand-labeled frames from 21 YouTube videos.",
+             "Train 62 · Validation 11 · Test 15, split by source video.",
+             "Each attempt labeled with verdict + time to target: 50 SUCCESS, 29 EARLY_BREAK, 9 UNCERTAIN.",
+             "Commands: DOWN 49, SIT 10, STAY 29. B v3: multi-frame fine-tuning on the 62.",
+             "YouTube source is not redistributed; labels and metadata are in the repo.",
          ]),
      ],
-     "say": "We built two datasets. Dataset v4 is a thousand licensed Wikimedia images, 250 per posture, split by "
-            "uploader so one photographer's dogs stay in one split. Models A and B learn from the same split, so "
-            "their test scores are comparable. The second dataset is video: 88 whole attempts we cut from 22 "
-            "YouTube videos and labeled frame by frame, split by source video. Model A trained in two phases: "
-            "first a new head on a frozen backbone, then the top 30 layers. Model B v2 is one epoch of supervised "
-            "tuning on the training photos. Model B v3 trained on the video attempts; it tied its base at 13 of "
-            "15 held-out attempts, so the app keeps the single-image version."},
+     "say": "Our training was not images only. The first dataset has one thousand labeled images and trains A and "
+            "B v2. Separately, we hand-curated eighty-eight attempts from public dog-training videos. We labeled "
+            "every sampled frame with posture and each attempt with a verdict and time to target. Sixty-two whole "
+            "attempts trained v3. We split by source video so frames from one source would not be scattered "
+            "between training and testing. The video set is uneven: Down dominates, Sit has only ten attempts, "
+            "and the held-out test has no UNCERTAIN examples."},
 
     # Mobile application
     {"kind": "app", "section": (5, "Mobile application"), "title": "Mobile application", "time": 45,
@@ -500,42 +515,46 @@ SLIDES = [
          "card.",
          "Models C and A run on the phone, and a time-based state machine (21 JUnit tests) gives the verdict "
          "with no network.",
-         "At the verdict: a spoken cue and vibration. Then Model B's check and a coaching tip on the result "
-         "card, and a CSV and JSON log of the attempt.",
+         "At the verdict: a spoken cue and vibration. Then the result card shows the v3 whole-attempt review, "
+         "Model B v2's frame check and a coaching tip, and a CSV and JSON log of the attempt.",
      ],
-     "note": "Screenshots: Android emulator in replay mode, Nov 25, earlier v1 Model B endpoint. The fps and "
-             "milliseconds on the preview are emulator numbers.",
+     "note": "Screenshots: Android emulator in replay mode, Nov 25, earlier v1 Model B endpoint. The current "
+             "build adds the v3 review section to this card; the physical-phone supplement video shows it live.",
      "shots": [("02_attempt_running.jpg", "Attempt running: held 0.5 / 5.0 s"),
                ("05_success_card_modelB_coaching.jpg", "SUCCESS card: Model B check and coaching tip")],
      "say": "One screen shows the live preview with the dog's box and posture, the command pickers and START and "
             "STOP. Models C and A run on the phone, and a time-based state machine with 21 unit tests decides "
-            "the verdict without the network. Then the result card shows Model B's check and a coaching tip, "
-            "and every attempt is logged. These screenshots are from the Android emulator replaying a video, with "
-            "the earlier version of Model B."},
+            "the verdict without the network. Then the result card shows the v3 whole-attempt review, Model B's "
+            "frame check and a coaching tip, and every attempt is logged. These screenshots are from the Android "
+            "emulator replaying a video with the earlier Model B; the supplement video shows the current build "
+            "on a physical phone."},
 
     # Evaluation and results
     {"kind": "table", "section": (6, "Evaluation and results"), "title": "Evaluation and results", "time": 55,
-     "size": 16, "pad": 7,
+     "size": 14, "pad": 5,
      "headers": ["What we tested", "Test set", "Result"], "colw": [246, 150, 276], "bold_first": False,
      "rows": [
          ["Model A (MobileNetV3Small)", "235 held-out images", "74.9% (176/235); pretrained 67.7%"],
          ["Model B tuned v2 vs base gemini-3.5-flash", "same 235 images", "89.4% (210/235) vs 88.1% (207/235); "
           "mostly fewer non-answers"],
          ["Model B v3, whole attempts", "15 held-out attempts", "13/15 vs base 13/15 (tie)"],
+         ["Model B v3 review, live backend (Dec 1)", "held-out attempts, /api/attempt-review",
+          "Stay attempt reviewed correctly: SUCCESS, 9 frames, 10.5 s"],
          ["Model C (EfficientDet-Lite0), offline", "same 235 images", "dog found in 223 of 235"],
          ["Full app, emulator replay, Nov 25 (earlier v1 Model B)", "5 attempts on project clips (1 spliced)",
           "4 of 5 expected verdicts; Nov 30 re-run with v2: SUCCESS"],
          ["Per-frame time, Models C + A (emulator)", "4 full attempts", "median 94-149 ms"],
      ],
-     "note": "Every on-device number is from the Android emulator; no physical phone has been measured yet. The "
-             "replay clips are not held out.",
+     "note": "Every on-device number is from the Android emulator; the physical-phone run is in the supplement "
+             "video. The replay clips are not held out.",
      "say": "We tested each model on held-out images first, then the whole app. On the 235 test images Model A "
             "got 74.9 percent, and Model B 89.4 percent against 88.1 for its base, a gain of three photos that "
-            "comes mostly from fewer non-answers. For the whole system we replayed our project clips, which are "
-            "not held out, through the app on the Android emulator with the earlier Model B, and four of five "
-            "attempts gave the expected verdict; a re-run with the current model also gave SUCCESS. Models C "
-            "and A take about 94 to 149 milliseconds per frame on the emulator. We have not measured a physical "
-            "phone yet."},
+            "comes mostly from fewer non-answers. Model B v3 tied its base, 13 of 15, and its live review path "
+            "is checked against the deployed backend on held-out attempts. For the whole system we replayed our "
+            "project clips, which are not held out, through the app on the Android emulator with the earlier "
+            "Model B, and four of five attempts gave the expected verdict; a re-run with the current model also "
+            "gave SUCCESS. Models C and A take about 94 to 149 milliseconds per frame on the emulator. The "
+            "supplement video shows the current build, with the v3 review, on a physical phone."},
 
     # Failures and lessons
     {"kind": "columns", "section": (7, "Failures and lessons learned"), "title": "Failures and lessons learned",
@@ -545,11 +564,11 @@ SLIDES = [
              "Model A reads some standing dogs as sitting (11 of 49 test images); in the emulator the Stand "
              "clip's dog read as sitting, so READY never opened.",
              "Model B (v2) gets only 38 of 62 walking test images right; 20 of the misses read as standing.",
-             "Stock photos only, and no physical-phone test yet.",
+             "Stock photos and public videos, not our own dogs; phone testing is one supplement recording.",
          ]),
          ("Lessons", [
              "Judge the attempt, not the photo.",
-             "Keep the verdict on the phone; the cloud only annotates it.",
+             "Keep the verdict on the phone; the cloud reviews, never overwrites.",
              "Measure before choosing: for Model A the whole frame beat the detector crop (75.3% vs 68.5%, "
              "re-measured with the app's pipeline).",
              "Next: our own video dataset and phone tests with real dogs.",
@@ -557,19 +576,20 @@ SLIDES = [
      ],
      "say": "Model A reads some standing dogs as sitting, 11 of 49 test images, and in the emulator the Stand "
             "clip's dog was read as sitting, so the attempt never started. Model B gets only 38 of 62 walking "
-            "photos right; most misses are read as standing. Our data is stock photos, not our own "
-            "dogs. The lessons: judge the whole attempt, not one photo; keep the verdict on the phone and let the "
-            "cloud only annotate it; and measure before choosing, since the whole frame beat the detector crop "
-            "for Model A. Next we would build our own video dataset and test on a phone with real dogs."},
+            "photos right; most misses are read as standing. Our data is stock photos and public videos, not "
+            "our own dogs, and the phone test is one supplement recording, not a measurement study. The "
+            "lessons: judge the whole attempt, not one photo; keep the verdict on the phone and let the "
+            "cloud review it without overwriting it; and measure before choosing, since the whole frame beat the detector crop "
+            "for Model A. Next we would build our own video dataset and test with real dogs."},
 
     # Contributions and questions
-    {"kind": "contrib", "section": (8, "Contributions"), "title": "Who did what", "time": 20, "size": 18,
-     "pad": 16, "headers": ["Member", "Main technical contributions"], "colw": [170, 502], "bold_first": True,
+    {"kind": "contrib", "section": (8, "Contributions"), "title": "Who did what", "time": 20, "size": 17,
+     "pad": 13, "headers": ["Member", "Main technical contributions"], "colw": [170, 502], "bold_first": True,
      "rows": [
          ["Khagendra Khatri",
           "Proposal; datasets v1-v4 and licensing; Model A training; Model B fine-tuning (v1, v2, v3) and "
-          "evaluation; YOLOv8n study; Cloud Run backend; first Android app; video sequence layer (first Python "
-          "state machine); METHODOLOGY, TESTING and JOURNEY docs."],
+          "evaluation; YOLOv8n study; Cloud Run backend + v3 review wiring; first Android app; video sequence "
+          "layer (first Python state machine); METHODOLOGY, TESTING and JOURNEY docs."],
          ["Arnav Verma",
           "On-device three-model app (CameraX, Models C and A on the phone, Model B check, coaching); "
           "the app's Java state machine and 21 JUnit tests; replay mode and emulator runs; detector, crop and "

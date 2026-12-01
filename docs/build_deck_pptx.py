@@ -351,48 +351,59 @@ def app_slide(slide, s):
 
 
 def architecture_slide(slide, s):
-    """Native-shape version of the PDF's simplified Figure 1, laid out for 16:9."""
+    """Native-shape version of the PDF architecture: fast phone judgment plus
+    a separate whole-attempt cloud review, laid out for 16:9."""
     header(slide, s)
-    # Phone lane with its four boxes.
-    lane(slide, MX, 1.5, 9.75, 2.35, "PHONE   (ON DEVICE, WORKS OFFLINE)")
-    bw, bh, by = 2.15, 1.6, 1.95
-    xs = [0.8, 3.22, 5.64, 8.06]
-    phone = [("Camera", ["CameraX frames", "made upright", "up to ~5 fps"]),
-             ("Model C", ["EfficientDet-Lite0", "is there a dog,", "and where?"]),
-             ("Model A", ["MobileNetV3Small", "trained by us", "posture per frame"]),
-             ("State machine", ["READY gate + timer", "gives the verdict", "on the phone"])]
-    for x, (t, ls) in zip(xs, phone):
-        box(slide, x, by, bw, bh, t, ls)
-    mid = by + bh / 2
-    for i in range(3):
-        arrow(slide, [(xs[i] + bw, mid), (xs[i + 1], mid)], name=f"{phone[i][0]} to {phone[i + 1][0]}")
+    # Phone lane: Camera feeds C and A in parallel; both feed the timing rules.
+    lane(slide, MX, 1.5, 9.75, 2.35, "PHONE — IMMEDIATE JUDGMENT (WORKS OFFLINE)")
+    box(slide, 0.8, 1.95, 1.55, 1.55, "Camera input", ["CameraX or replay", "upright frames", "+ timestamps"],
+        tsize=16, lsize=12)
+    box(slide, 2.55, 1.95, 2.3, 0.72, "Model C: find the dog", ["EfficientDet-Lite0", "box + presence gate"],
+        tsize=14, lsize=11)
+    box(slide, 2.55, 2.78, 2.3, 0.72, "Model A: read posture", ["MobileNetV3Small", "whole frame → posture"],
+        tsize=14, lsize=11)
+    box(slide, 5.05, 1.95, 2.05, 1.55, "Timing rules",
+        ["not a model", "READY gate + timers", "SUCCESS, EARLY_BREAK,", "UNCERTAIN"], tsize=16, lsize=11.5)
+    box(slide, 7.3, 1.95, 1.35, 1.55, "Verdict", ["spoken cue", "+ vibration", "shown at once"],
+        tsize=15, lsize=12)
+    arrow(slide, [(2.35, 2.31), (2.55, 2.31)], name="Camera to Model C")
+    arrow(slide, [(2.35, 3.14), (2.55, 3.14)], name="Camera to Model A")
+    arrow(slide, [(4.85, 2.31), (5.05, 2.31)], name="Model C to timing rules")
+    arrow(slide, [(4.85, 3.14), (5.05, 3.14)], name="Model A to timing rules")
+    arrow(slide, [(7.1, 2.72), (7.3, 2.72)], name="Timing rules to verdict")
+    # Attempt evidence buffer between the lanes.
+    box(slide, 0.8, 3.95, 4.9, 0.34, "Attempt buffer: ordered frames + timestamps (6–15)", [], tsize=12)
+    arrow(slide, [(1.5, 3.5), (1.5, 3.95)], name="Camera to attempt buffer")
+    arrow(slide, [(5.6, 3.5), (5.6, 3.95)], name="Timing rules to attempt buffer")
+    label(slide, ["START / end"], 5.7, 3.58, 1.4, size=11, name="Buffer bounds label")
+    # Cloud lane: the v3 review path is the main line; v2 and base support it.
+    lane(slide, MX, 4.35, 9.75, 2.45, "CLOUD — WHOLE-ATTEMPT REVIEW")
+    box(slide, 0.8, 4.85, 2.2, 1.25, "Cloud Run API", ["validates frames", "calls v3 endpoint"], tsize=15, lsize=12)
+    box(slide, 3.2, 4.85, 2.6, 1.25, "Model B v3: review",
+        ["Gemini fine-tuned on 62", "hand-curated video attempts", "judgment + coaching note"], tsize=15, lsize=11.5)
+    box(slide, 6.0, 4.85, 2.7, 0.58, "Model B v2 (supporting)", ["checks decisive frames"], tsize=12.5, lsize=11)
+    box(slide, 6.0, 5.52, 2.7, 0.58, "Base Gemini (supporting)", ["existing coaching tip"], tsize=12.5, lsize=11)
+    box(slide, 0.8, 6.35, 8.3, 0.34, "Attempt log: outputs kept separately · version, frame times, latency", [],
+        tsize=12)
+    arrow(slide, [(1.9, 4.29), (1.9, 4.85)], name="Attempt buffer to API")
+    arrow(slide, [(3.0, 5.47), (3.2, 5.47)], name="API to Model B v3")
+    arrow(slide, [(5.8, 5.9), (5.85, 5.9), (5.85, 6.2), (10.65, 6.2)], name="Model B v3 review to result card")
+    arrow(slide, [(6.6, 3.5), (6.6, 4.85)], name="Decisive frames to Model B v2")
+    label(slide, ["decisive frames"], 5.1, 4.42, 1.4, size=11, align=PP_ALIGN.RIGHT, name="Decisive frames label")
+    arrow(slide, [(7.9, 3.5), (7.9, 5.52)], name="Verdict facts to base Gemini")
+    label(slide, ["verdict facts"], 6.5, 4.42, 1.3, size=11, align=PP_ALIGN.RIGHT, name="Verdict facts label")
+    arrow(slide, [(7.0, 4.85), (7.0, 3.5)], dashed=True, name="READY assistance")
+    label(slide, ["READY help"], 7.1, 4.05, 1.2, size=11, name="READY help label")
+    arrow(slide, [(8.7, 5.14), (10.65, 5.14)], name="Model B v2 check to result card")
+    arrow(slide, [(8.7, 5.81), (10.65, 5.81)], name="Coaching tip to result card")
+    arrow(slide, [(4.5, 6.1), (4.5, 6.35)], name="Model B v3 to attempt log")
     # Result card spanning both lanes.
     card_x = 10.65
     box(slide, card_x, 1.5, SW - MX - card_x, 5.3, "Result card",
-        ["", "verdict + time", "spoken cue", "+ vibration", "", "Model B check:", "VERIFIED /", "DISPUTED /",
-         "PARTLY /", "NOT CHECKED", "", "coaching tip", "", "CSV + JSON log"], tsize=18, lsize=14)
-    arrow(slide, [(xs[3] + bw, by + 0.45), (card_x, by + 0.45)], name="Verdict to result card")
-    # Cloud lane with its two boxes.
-    lane(slide, MX, 4.15, 9.75, 2.65, "CLOUD")
-    mb_x, mb_w, gb_x, gb_w, cb_y, cb_h = 3.95, 2.6, 7.15, 3.0, 4.95, 1.6
-    box(slide, mb_x, cb_y, mb_w, cb_h, "Model B", ["fine-tuned", "gemini-3.5-flash", "checks the verdict"])
-    box(slide, gb_x, cb_y, gb_w, cb_h, "Base Gemini", ["gemini-3-flash-preview", "writes a coaching tip"])
-    sm_low = by + bh
-    mb_mid = mb_x + mb_w / 2
-    arrow(slide, [(8.6, sm_low), (8.6, 4.0), (mb_mid, 4.0), (mb_mid, cb_y)], name="Decisive frames to Model B")
-    label(slide, ["2-3 decisive frames after the verdict"], mb_mid + 0.12, 4.42, 3.3, name="Frames label")
-    gx = 9.75
-    arrow(slide, [(gx, sm_low), (gx, cb_y)], name="Verdict to base Gemini")
-    label(slide, ["verdict +", "timeline"], gx - 1.25, 4.42, 1.15, align=PP_ALIGN.RIGHT, name="Timeline label")
-    arrow(slide, [(mb_x + mb_w, cb_y + 0.8), (gb_x, cb_y + 0.8)], name="Model B to base Gemini")
-    arrow(slide, [(gb_x + gb_w, cb_y + 0.5), (card_x, cb_y + 0.5)], name="Coaching tip to result card")
-    arrow(slide, [(mb_mid, cb_y + cb_h), (mb_mid, 6.65), (card_x, 6.65)], name="Model B check to result card")
-    # READY tie-break: one Model C crop to Model B while Model A is unsure.
-    dx = 3.55
-    arrow(slide, [(dx, sm_low), (dx, cb_y + 1.15), (mb_x, cb_y + 1.15)], dashed=True, name="READY tie-break")
-    label(slide, ["Cloud Run service;", "models on Vertex AI.", "", "Dashed: READY tie-break,",
-                  "one crop when Model A", "is unsure for 2 s.", "", "Cloud never changes the",
-                  "verdict; offline it says", "NOT CHECKED."], 0.8, 4.55, 2.6, size=13, name="Cloud notes")
+        ["", "phone verdict", "+ timing", "", "v3 attempt review:", "agrees / differs /", "inconclusive", "",
+         "v3 coaching note", "", "v2 frame check:", "VERIFIED /", "DISPUTED /", "PARTLY /", "NOT CHECKED", "",
+         "CSV + JSON log"], tsize=18, lsize=13)
+    arrow(slide, [(8.65, 2.4), (card_x, 2.4)], name="Verdict to result card")
     caption(slide, s["caption"], MX, 6.92, CW, size=13, align=PP_ALIGN.CENTER)
 
 
