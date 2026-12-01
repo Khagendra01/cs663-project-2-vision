@@ -583,12 +583,12 @@ def build():
              f"{total_s // 60} min {total_s % 60:02d} s to allow for a slower pace and slide changes, which still "
              f"leaves about {(600 - total_s) // 60} min {(600 - total_s) % 60:02d} s for questions. Rehearse "
              "once with a timer.", "",
-             "**Who speaks:** Arnav opens (slides 1-3), Khagendra takes the models and data (slides 4-5), "
-             "Arnav does the app (slide 6), slide 7 splits (Khagendra: model results, Arnav: whole-system "
-             "results), Khagendra does failures and lessons (slide 8), and slide 9 is one line each. "
-             "Handoff cues are marked in brackets.", ""]
-    SPEAKERS = {1: "Arnav", 2: "Arnav", 3: "Arnav", 4: "Khagendra", 5: "Khagendra", 6: "Arnav",
-                8: "Khagendra"}
+             "**Who speaks:** Khagendra opens and carries the main talk (slides 1, 3-5, 7 first half, 8, "
+             "and the closing line). Arnav takes the problem setup (slide 2), the app (slide 6), the "
+             "whole-system half of slide 7, and his own line on slide 9. Handoff cues are marked in "
+             "brackets.", ""]
+    SPEAKERS = {1: "Khagendra", 2: "Arnav", 3: "Khagendra", 4: "Khagendra", 5: "Khagendra",
+                6: "Arnav", 8: "Khagendra"}
     SAY_SPLIT = {
         7: [("Khagendra",
              "We tested each model on held-out images first, then the whole app. On the 235 test images, "

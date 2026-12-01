@@ -2,23 +2,25 @@
 
 The slot is 10 minutes including questions. The script is 707 words, about 5 min 26 s read at 130 words a minute. The slide budgets add up to 6 min 15 s to allow for a slower pace and slide changes, which still leaves about 3 min 45 s for questions. Rehearse once with a timer.
 
-**Who speaks:** Arnav opens (slides 1-3), Khagendra takes the models and data (slides 4-5), Arnav does the app (slide 6), slide 7 splits (Khagendra: model results, Arnav: whole-system results), Khagendra does failures and lessons (slide 8), and slide 9 is one line each. Handoff cues are marked in brackets.
+**Who speaks:** Khagendra opens and carries the main talk (slides 1, 3-5, 7 first half, 8, and the closing line). Arnav takes the problem setup (slide 2), the app (slide 6), the whole-system half of slide 7, and his own line on slide 9. Handoff cues are marked in brackets.
 
 ## 1. Title  (0:00, about 10 s, 14 words)
 
-**Arnav:** We're Group 5, Arnav and Khagendra. Our project is called the Dog Training Assistant.
+**Khagendra:** We're Group 5, Arnav and Khagendra. Our project is called the Dog Training Assistant.
 
 ## 2. Problem and users  (0:10, about 45 s, 85 words)
+
+*[hand to Arnav]*
 
 **Arnav:** When training a dog, the hard part is catching exactly when it breaks a sit, down or stay. We miss that moment, so the reward comes late. One photo can't show if the dog held the command. We need to watch the whole attempt. Our users are dog owners and amateur trainers. They prop the phone up facing the dog, pick a command, wait for READY, then tap START. The phone speaks and vibrates the result, so they can keep their eyes on the dog.
 
 ## 3. Fast phone judgment + video-attempt review  (0:55, about 55 s, 92 words)
 
-**Arnav:** We use separate models for different jobs. C finds a candidate dog. Its presence gate decides if A's posture reading counts. A gets the whole frame because cropping reduced accuracy in our experiment. Timing rules give the phone's verdict. We also send ordered frames from the attempt to our video-trained Gemini v3. Its judgment and coaching appear separately on the result card. It can show a disagreement, but it can't overwrite the phone's result. The photo-trained v2 still checks decisive frames. It can also help the READY gate before an attempt starts.
+*[hand to Khagendra]*
+
+**Khagendra:** We use separate models for different jobs. C finds a candidate dog. Its presence gate decides if A's posture reading counts. A gets the whole frame because cropping reduced accuracy in our experiment. Timing rules give the phone's verdict. We also send ordered frames from the attempt to our video-trained Gemini v3. Its judgment and coaching appear separately on the result card. It can show a disagreement, but it can't overwrite the phone's result. The photo-trained v2 still checks decisive frames. It can also help the READY gate before an attempt starts.
 
 ## 4. Different models, different jobs  (1:50, about 50 s, 61 words)
-
-*[hand to Khagendra]*
 
 **Khagendra:** A is our fast posture model. B has two versions: v2 reads individual images, and v3 reads a sequence from one attempt. We hand-curated video attempts and fine-tuned v3 on them. It tied its base on fifteen held-out attempts, so we're not claiming an accuracy gain. C is pretrained. EfficientDet runs in the app. We used YOLO for the offline comparison.
 
