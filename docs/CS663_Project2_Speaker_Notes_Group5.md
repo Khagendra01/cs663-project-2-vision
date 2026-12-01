@@ -1,6 +1,6 @@
 # Speaker notes: CS663 Project 2 final presentation, Group 5
 
-The slot is 10 minutes including questions. The script is 707 words, about 5 min 26 s read at 130 words a minute. The slide budgets add up to 6 min 15 s to allow for a slower pace and slide changes, which still leaves about 3 min 45 s for questions. Rehearse once with a timer.
+The slot is 10 minutes including questions. The script is 964 words, about 7 min 25 s read at 130 words a minute. The slide budgets add up to 7 min 40 s to allow for a slower pace and slide changes, which still leaves about 2 min 20 s for questions. Rehearse once with a timer.
 
 **Who speaks:** Khagendra opens and carries the main talk (slides 1, 3-5, 7 first half, 8, and the closing line). Arnav takes the problem setup (slide 2), the app (slide 6), the whole-system half of slide 7, and his own line on slide 9. Handoff cues are marked in brackets.
 
@@ -14,41 +14,41 @@ The slot is 10 minutes including questions. The script is 707 words, about 5 min
 
 **Arnav:** When training a dog, the hard part is catching exactly when it breaks a sit, down or stay. We miss that moment, so the reward comes late. One photo can't show if the dog held the command. We need to watch the whole attempt. Our users are dog owners and amateur trainers. They prop the phone up facing the dog, pick a command, wait for READY, then tap START. The phone speaks and vibrates the result, so they can keep their eyes on the dog.
 
-## 3. Fast phone judgment + video-attempt review  (0:55, about 55 s, 92 words)
+## 3. Fast phone judgment + video-attempt review  (0:55, about 75 s, 156 words)
 
 *[hand to Khagendra]*
 
-**Khagendra:** We use separate models for different jobs. C finds a candidate dog. Its presence gate decides if A's posture reading counts. A gets the whole frame because cropping reduced accuracy in our experiment. Timing rules give the phone's verdict. We also send ordered frames from the attempt to our video-trained Gemini v3. Its judgment and coaching appear separately on the result card. It can show a disagreement, but it can't overwrite the phone's result. The photo-trained v2 still checks decisive frames. It can also help the READY gate before an attempt starts.
+**Khagendra:** First, a dog stands in front of the phone. Model C finds the dog and draws a box around it. Then Model A reads the dog's posture from the whole picture. We tried using just the picture inside the box. That worked worse. The READY gate makes the app wait for the dog's starting pose before START works. Once the attempt starts, timing rules watch the posture over time. They give a verdict. That's the app's final answer: SUCCESS, EARLY_BREAK, or UNCERTAIN. The phone says it right away. After that, frames from the attempt go to the cloud. These are individual pictures from the video. Our video-trained Gemini v3 reviews the whole attempt. It gives its own judgment and a coaching note. Both appear on the result card. The review can disagree with the phone. But it cannot change the phone's verdict. The older photo-trained v2 still checks single frames and can help the READY gate.
 
-## 4. Different models, different jobs  (1:50, about 50 s, 61 words)
+## 4. Different models, different jobs  (2:10, about 60 s, 132 words)
 
-**Khagendra:** A is our fast posture model. B has two versions: v2 reads individual images, and v3 reads a sequence from one attempt. We hand-curated video attempts and fine-tuned v3 on them. It tied its base on fifteen held-out attempts, so we're not claiming an accuracy gain. C is pretrained. EfficientDet runs in the app. We used YOLO for the offline comparison.
+**Khagendra:** This slide has five rows, but our attempt needs three jobs: find the dog, read its posture, and review what happened. First, Model C finds the dog. It's pretrained, meaning we didn't train it. EfficientDet runs in the app. YOLO was only an offline comparison. Then Model A reads posture on the phone. We trained it on 626 images. After that, Model B helps review. Its v2 version checks single images in the cloud. Its v3 version reviews a whole attempt. We fine-tuned both, meaning we trained them further on our own data. v3 tied its base model, the original model before our training. This was on fifteen held-out attempts: test data it never saw in training. So we don't claim v3 is more accurate. The exact scores are on the slide.
 
-## 5. Images and whole video attempts  (2:40, about 50 s, 85 words)
+## 5. Images and whole video attempts  (3:10, about 55 s, 115 words)
 
-**Khagendra:** We didn't train only on images. Our first dataset has one thousand labeled images for A and B v2. Separately, we hand-curated eighty-eight attempts from public dog-training videos. We labeled every sampled frame with posture, and each attempt with a verdict and time to target. Sixty-two whole attempts trained v3. We split by source video so frames from one source aren't scattered between training and testing. The video set is uneven. Down dominates. Sit has only ten attempts. The held-out test has no UNCERTAIN examples.
+**Khagendra:** To teach these models, we used two datasets. First, we used one thousand labeled images to train Model A and Model B v2. Then we collected eighty-eight dog-training attempts from public videos. We labeled them by hand. Follow one attempt through that process. First, we marked the posture in every frame we sampled. Then we marked the final verdict. We also marked when the dog reached the target. After that, sixty-two attempts went into training v3. We split the data by source video. So test attempts came from videos the model never saw. At the end, the set was uneven. Most attempts were Down. Only ten were Sit. The test set had no UNCERTAIN examples.
 
-## 6. Mobile application  (3:30, about 45 s, 84 words)
+## 6. Mobile application  (4:05, about 55 s, 121 words)
 
 *[hand to Arnav]*
 
-**Arnav:** We have one screen with a live preview, the dog's box and posture, command pickers, START and STOP. C and A run on the phone. A time-based state machine with 21 unit tests decides the verdict without the network. The result card shows v3's whole-attempt review, Model B's frame check and a coaching tip. We log every attempt. These screenshots are from the Android emulator replaying a video with the earlier Model B. The supplement video shows our current build on a physical phone.
+**Arnav:** The attempt happens on one screen. First, the live preview shows the dog's box and posture. There are command pickers and START and STOP buttons. Then Models C and A run on the phone itself. Timing rules decide the verdict without internet. We checked those rules with 21 unit tests. After that, the result card shows the v3 review. It also shows Model B's frame check and a coaching tip. At the end, every attempt is saved as a log file. These screenshots show an emulator: a fake phone running on a computer. It replayed a video with the earlier Model B. The supplement video is a second short video we recorded on a real phone. It shows the current app.
 
-## 7. Evaluation and results  (4:15, about 55 s, 129 words)
-
-*[hand to Khagendra]*
-
-**Khagendra:** We tested each model on held-out images first, then the whole app. On the 235 test images, Model A got 74.9 percent. Model B got 89.4 percent against 88.1 for its base. That's three more photos, mostly from fewer non-answers. Model B v3 tied its base, 13 of 15. Its live review path is checked against the deployed backend on held-out attempts.
-
-**Arnav:** For the whole system, we replayed project clips through the app on the Android emulator with the earlier Model B. Four of five attempts gave the expected verdict. A re-run with the current model also gave SUCCESS. Models C and A take about 94 to 149 milliseconds per frame on the emulator. The supplement video shows the current build, with the v3 review, on a physical phone.
-
-## 8. Failures and lessons learned  (5:10, about 45 s, 120 words)
+## 7. Evaluation and results  (5:00, about 70 s, 153 words)
 
 *[hand to Khagendra]*
 
-**Khagendra:** Model A reads some standing dogs as sitting: 11 of 49 test images. In the emulator, it read the Stand clip's dog as sitting, so the attempt never started. Model B gets only 38 of 62 walking photos right. Most misses read as standing. Our data is stock photos and public videos, not our own dogs. The phone test is one supplement recording, not a measurement study. We learned to judge the whole attempt, not one photo. We keep the verdict on the phone. The cloud reviews it without overwriting it. We also learned to measure before choosing. The whole frame beat the detector crop for Model A. Next, we'll build our own video dataset and test with real dogs.
+**Khagendra:** Three results matter as we follow the attempt. First, Model A reads posture. It scored 74.9 percent on 235 held-out test images. Then Model B checks photos. It scored 89.4 percent against 88.1 for its base model. That's only three more photos correct. The main reason was fewer non-answers after our training. After that comes the whole-attempt review. v3 tied its base model at 13 of 15. We also checked its live review connection against the deployed server using held-out attempts.
 
-## 9. Who did what  (5:55, about 20 s, 37 words)
+**Arnav:** At the end, we tested the whole app. We replayed our project clips on the emulator with the earlier Model B. Four of five attempts gave the expected verdict. A re-run with the current model also gave SUCCESS. The phone models took about 94 to 149 milliseconds per frame on the emulator. The supplement video shows the current build on a real phone. The rest of the numbers are on the slide.
+
+## 8. Failures and lessons learned  (6:10, about 70 s, 151 words)
+
+*[hand to Khagendra]*
+
+**Khagendra:** An attempt can go wrong before it starts. First, Model A can mistake standing for sitting. That happened in 11 of 49 standing test images. In one emulator clip, the dog was read as sitting. So the attempt never started. Then there's movement. Model B got only 38 of 62 walking photos right. Most misses were read as standing. One photo cannot show movement. Our data comes from stock photos and public videos. It isn't from our own dogs. Our real-phone test is one supplement recording. It isn't a large measurement study. After that testing, we learned to judge the whole attempt. Keep the verdict on the phone. Let the cloud review it without overwriting it. We also learned to measure before choosing. The whole picture beat the dog-box crop for Model A. At the end, our next step would be collecting our own video dataset and testing with real dogs.
+
+## 9. Who did what  (7:20, about 20 s, 37 words)
 
 **Khagendra:** I built the datasets, trained Model A, fine-tuned Gemini and set up the backend.
 
@@ -56,4 +56,4 @@ The slot is 10 minutes including questions. The script is 707 words, about 5 min
 
 **Khagendra:** Thank you. We're happy to take questions.
 
-End of talk: 6:15. Then questions.
+End of talk: 7:40. Then questions.

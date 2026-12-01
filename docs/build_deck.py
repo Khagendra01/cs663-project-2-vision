@@ -445,33 +445,33 @@ SLIDES = [
 
     # Architecture
     {"kind": "architecture", "section": (2, "Architecture"), "title": "Fast phone judgment + video-attempt review",
-     "time": 55,
-     "caption": "C checks presence. A reads posture. Timing rules decide locally. B v3 reviews the ordered attempt "
-                "frames and adds its own judgment and coaching. Dashed: optional READY assistance.",
-     "say": "We use separate models for different jobs. C finds a candidate dog. Its presence gate decides if A's posture reading counts. A gets the whole frame because cropping reduced accuracy in our experiment. Timing rules give the phone's verdict. We also send ordered frames from the attempt to our video-trained Gemini v3. Its judgment and coaching appear separately on the result card. It can show a disagreement, but it can't overwrite the phone's result. The photo-trained v2 still checks decisive frames. It can also help the READY gate before an attempt starts."},
+     "time": 75,
+     "caption": "The phone watches the dog and decides right away. After that, the cloud reviews the whole "
+                "attempt. The review never changes the verdict.",
+     "say": "First, a dog stands in front of the phone. Model C finds the dog and draws a box around it. Then Model A reads the dog's posture from the whole picture. We tried using just the picture inside the box. That worked worse. The READY gate makes the app wait for the dog's starting pose before START works. Once the attempt starts, timing rules watch the posture over time. They give a verdict. That's the app's final answer: SUCCESS, EARLY_BREAK, or UNCERTAIN. The phone says it right away. After that, frames from the attempt go to the cloud. These are individual pictures from the video. Our video-trained Gemini v3 reviews the whole attempt. It gives its own judgment and a coaching note. Both appear on the result card. The review can disagree with the phone. But it cannot change the phone's verdict. The older photo-trained v2 still checks single frames and can help the READY gate."},
 
     # Models
-    {"kind": "table", "section": (3, "Models"), "title": "Different models, different jobs", "time": 50,
+    {"kind": "table", "section": (3, "Models"), "title": "Different models, different jobs", "time": 60,
      "size": 13.5, "pad": 9,
-     "headers": ["Model", "Job and training", "Measured result"],
+     "headers": ["Model", "What it does", "How well it did"],
      "colw": [190, 262, 220], "bold_first": True,
      "rows": [
-         ["Model A: MobileNetV3Small", "Student fine-tune on 626 v4 training images; posture on phone",
-          "176/235, 74.9%; frozen-backbone baseline 159/235, 67.7%"],
-         ["Model B v2: Gemini", "Fine-tuned on 626 individual images; frame checks and READY assistance",
-          "210/235, 89.4%; base 207/235, 88.1%"],
-         ["Model B v3: Gemini", "Fine-tuned on 62 hand-curated video attempts; whole-attempt review",
-          "13/15, 86.7%; base 13/15, 86.7%: tie"],
-         ["Model C: EfficientDet-Lite0", "Pretrained detector in app; presence gate and boxes",
-          "Widened-rule detection 96% on 111 development frames, not held out"],
-         ["Model C study: YOLOv8n", "Offline detector comparison; not the app detector",
-          "Found dogs in 49/60 photos and 65/111 video frames"],
+         ["Model A: MobileNetV3Small", "Reads the dog's posture on the phone. Trained by us on 626 images.",
+          "Right on 176 of 235 test images (74.9%). Without our training: 159 (67.7%)"],
+         ["Model B v2: Gemini", "Checks single frames in the cloud. Fine-tuned by us on 626 images.",
+          "Right on 210 of 235 (89.4%); base model 207 (88.1%)"],
+         ["Model B v3: Gemini", "Reviews the whole attempt in the cloud. Fine-tuned by us on 62 video attempts.",
+          "13 of 15 held-out attempts; base also 13 of 15 (tie)"],
+         ["Model C: EfficientDet-Lite0", "Finds the dog and draws the box. Pretrained, runs in the app.",
+          "Found the dog in 96% of 111 development frames (not held out)"],
+         ["Model C study: YOLOv8n", "Offline comparison only. Not used in the app.",
+          "Found dogs in 49 of 60 photos, 65 of 111 video frames"],
      ],
      "note": "Base Gemini also supplies the existing coaching text. It is not another student-trained model.",
-     "say": "A is our fast posture model. B has two versions: v2 reads individual images, and v3 reads a sequence from one attempt. We hand-curated video attempts and fine-tuned v3 on them. It tied its base on fifteen held-out attempts, so we're not claiming an accuracy gain. C is pretrained. EfficientDet runs in the app. We used YOLO for the offline comparison."},
+     "say": "This slide has five rows, but our attempt needs three jobs: find the dog, read its posture, and review what happened. First, Model C finds the dog. It's pretrained, meaning we didn't train it. EfficientDet runs in the app. YOLO was only an offline comparison. Then Model A reads posture on the phone. We trained it on 626 images. After that, Model B helps review. Its v2 version checks single images in the cloud. Its v3 version reviews a whole attempt. We fine-tuned both, meaning we trained them further on our own data. v3 tied its base model, the original model before our training. This was on fifteen held-out attempts: test data it never saw in training. So we don't claim v3 is more accurate. The exact scores are on the slide."},
 
     # Data and training
-    {"kind": "columns", "section": (4, "Data and training"), "title": "Images and whole video attempts", "time": 50,
+    {"kind": "columns", "section": (4, "Data and training"), "title": "Images and whole video attempts", "time": 55,
      "cols": [
          ("Image dataset v4 → A and B v2", [
              "1,000 labeled images, 250 per posture (963 photos, 37 frames).",
@@ -488,10 +488,10 @@ SLIDES = [
              "YouTube source is not redistributed; labels and metadata are in the repo.",
          ]),
      ],
-     "say": "We didn't train only on images. Our first dataset has one thousand labeled images for A and B v2. Separately, we hand-curated eighty-eight attempts from public dog-training videos. We labeled every sampled frame with posture, and each attempt with a verdict and time to target. Sixty-two whole attempts trained v3. We split by source video so frames from one source aren't scattered between training and testing. The video set is uneven. Down dominates. Sit has only ten attempts. The held-out test has no UNCERTAIN examples."},
+     "say": "To teach these models, we used two datasets. First, we used one thousand labeled images to train Model A and Model B v2. Then we collected eighty-eight dog-training attempts from public videos. We labeled them by hand. Follow one attempt through that process. First, we marked the posture in every frame we sampled. Then we marked the final verdict. We also marked when the dog reached the target. After that, sixty-two attempts went into training v3. We split the data by source video. So test attempts came from videos the model never saw. At the end, the set was uneven. Most attempts were Down. Only ten were Sit. The test set had no UNCERTAIN examples."},
 
     # Mobile application
-    {"kind": "app", "section": (5, "Mobile application"), "title": "Mobile application", "time": 45,
+    {"kind": "app", "section": (5, "Mobile application"), "title": "Mobile application", "time": 55,
      "bullets": [
          "One screen: live preview with the dog's box and posture, command pickers, START and STOP, and a result "
          "card.",
@@ -504,10 +504,10 @@ SLIDES = [
              "build adds the v3 review section to this card; the physical-phone supplement video shows it live.",
      "shots": [("02_attempt_running.jpg", "Attempt running: held 0.5 / 5.0 s"),
                ("05_success_card_modelB_coaching.jpg", "SUCCESS card: Model B check and coaching tip")],
-     "say": "We have one screen with a live preview, the dog's box and posture, command pickers, START and STOP. C and A run on the phone. A time-based state machine with 21 unit tests decides the verdict without the network. The result card shows v3's whole-attempt review, Model B's frame check and a coaching tip. We log every attempt. These screenshots are from the Android emulator replaying a video with the earlier Model B. The supplement video shows our current build on a physical phone."},
+     "say": "The attempt happens on one screen. First, the live preview shows the dog's box and posture. There are command pickers and START and STOP buttons. Then Models C and A run on the phone itself. Timing rules decide the verdict without internet. We checked those rules with 21 unit tests. After that, the result card shows the v3 review. It also shows Model B's frame check and a coaching tip. At the end, every attempt is saved as a log file. These screenshots show an emulator: a fake phone running on a computer. It replayed a video with the earlier Model B. The supplement video is a second short video we recorded on a real phone. It shows the current app."},
 
     # Evaluation and results
-    {"kind": "table", "section": (6, "Evaluation and results"), "title": "Evaluation and results", "time": 55,
+    {"kind": "table", "section": (6, "Evaluation and results"), "title": "Evaluation and results", "time": 70,
      "size": 14, "pad": 5,
      "headers": ["What we tested", "Test set", "Result"], "colw": [246, 150, 276], "bold_first": False,
      "rows": [
@@ -516,19 +516,20 @@ SLIDES = [
           "mostly fewer non-answers"],
          ["Model B v3, whole attempts", "15 held-out attempts", "13/15 vs base 13/15 (tie)"],
          ["Model B v3 review, live backend (Dec 1)", "held-out attempts, /api/attempt-review",
-          "Stay + Down attempts reviewed correctly (9-10 frames, 5-6 s)"],
+          "Stay + Down attempts reviewed correctly (9-10 frames, 5-8 s)"],
          ["Model C (EfficientDet-Lite0), offline", "same 235 images", "dog found in 223 of 235"],
          ["Full app, emulator replay, Nov 25 (earlier v1 Model B)", "5 attempts on project clips (1 spliced)",
           "4 of 5 expected verdicts; Nov 30 re-run with v2: SUCCESS"],
          ["Per-frame time, Models C + A (emulator)", "4 full attempts", "median 94-149 ms"],
      ],
-     "note": "Every on-device number is from the Android emulator; the physical-phone run is in the supplement "
+     "note": "Takeaway: fine-tuning helps a little, v3 ties its base, and the full system works end to end. "
+             "Every on-device number is from the Android emulator; the physical-phone run is in the supplement "
              "video. The replay clips are not held out.",
-     "say": "We tested each model on held-out images first, then the whole app. On the 235 test images, Model A got 74.9 percent. Model B got 89.4 percent against 88.1 for its base. That's three more photos, mostly from fewer non-answers. Model B v3 tied its base, 13 of 15. Its live review path is checked against the deployed backend on held-out attempts. For the whole system, we replayed project clips through the Android emulator with the earlier Model B. These clips aren't held out. Four of five attempts gave the expected verdict. A re-run with the current model also gave SUCCESS. C and A take about 94 to 149 milliseconds per frame on the emulator. The supplement video shows the current build, with v3 review, on a physical phone."},
+     "say": "Three results matter as we follow the attempt. First, Model A reads posture. It scored 74.9 percent on 235 held-out test images. Then Model B checks photos. It scored 89.4 percent against 88.1 for its base model. That's only three more photos correct. The main reason was fewer non-answers after our training. After that comes the whole-attempt review. v3 tied its base model at 13 of 15. We also checked its live review connection against the deployed server using held-out attempts. At the end, we tested the whole app. We replayed our project clips on the emulator with the earlier Model B. Four of five attempts gave the expected verdict. A re-run with the current model also gave SUCCESS. The phone models took about 94 to 149 milliseconds per frame on the emulator. The supplement video shows the current build on a real phone. The rest of the numbers are on the slide."},
 
     # Failures and lessons
     {"kind": "columns", "section": (7, "Failures and lessons learned"), "title": "Failures and lessons learned",
-     "time": 45,
+     "time": 70,
      "cols": [
          ("Failures", [
              "Model A reads some standing dogs as sitting (11 of 49 test images); in the emulator the Stand "
@@ -544,7 +545,7 @@ SLIDES = [
              "Next: our own video dataset and phone tests with real dogs.",
          ]),
      ],
-     "say": "Model A reads some standing dogs as sitting: 11 of 49 test images. In the emulator, it read the Stand clip's dog as sitting, so the attempt never started. Model B gets only 38 of 62 walking photos right. Most misses read as standing. Our data is stock photos and public videos, not our own dogs. The phone test is one supplement recording, not a measurement study. We learned to judge the whole attempt, not one photo. We keep the verdict on the phone. The cloud reviews it without overwriting it. We also learned to measure before choosing. The whole frame beat the detector crop for Model A. Next, we'll build our own video dataset and test with real dogs."},
+     "say": "An attempt can go wrong before it starts. First, Model A can mistake standing for sitting. That happened in 11 of 49 standing test images. In one emulator clip, the dog was read as sitting. So the attempt never started. Then there's movement. Model B got only 38 of 62 walking photos right. Most misses were read as standing. One photo cannot show movement. Our data comes from stock photos and public videos. It isn't from our own dogs. Our real-phone test is one supplement recording. It isn't a large measurement study. After that testing, we learned to judge the whole attempt. Keep the verdict on the phone. Let the cloud review it without overwriting it. We also learned to measure before choosing. The whole picture beat the dog-box crop for Model A. At the end, our next step would be collecting our own video dataset and testing with real dogs."},
 
     # Contributions and questions
     {"kind": "contrib", "section": (8, "Contributions"), "title": "Who did what", "time": 20, "size": 17,
@@ -565,7 +566,7 @@ SLIDES = [
      "say": "I built the datasets, trained Model A, fine-tuned Gemini and set up the backend. I built the on-device app that runs the three models, its state machine and the report. Thank you. We're happy to take questions."},
 ]
 
-MAX_TALK_S = 7 * 60
+MAX_TALK_S = 8 * 60
 
 
 def build():
@@ -591,16 +592,18 @@ def build():
                 6: "Arnav", 8: "Khagendra"}
     SAY_SPLIT = {
         7: [("Khagendra",
-             "We tested each model on held-out images first, then the whole app. On the 235 test images, "
-             "Model A got 74.9 percent. Model B got 89.4 percent against 88.1 for its base. That's three "
-             "more photos, mostly from fewer non-answers. Model B v3 tied its base, 13 of 15. Its live "
-             "review path is checked against the deployed backend on held-out attempts."),
+             "Three results matter as we follow the attempt. First, Model A reads posture. It scored 74.9 "
+             "percent on 235 held-out test images. Then Model B checks photos. It scored 89.4 percent "
+             "against 88.1 for its base model. That's only three more photos correct. The main reason was "
+             "fewer non-answers after our training. After that comes the whole-attempt review. v3 tied its "
+             "base model at 13 of 15. We also checked its live review connection against the deployed "
+             "server using held-out attempts."),
             ("Arnav",
-             "For the whole system, we replayed project clips through the app on the Android emulator "
-             "with the earlier Model B. Four of five attempts gave the expected verdict. A re-run with "
-             "the current model also gave SUCCESS. Models C and A take about 94 to 149 milliseconds per "
-             "frame on the emulator. The supplement video shows the current build, with the v3 review, "
-             "on a physical phone.")],
+             "At the end, we tested the whole app. We replayed our project clips on the emulator with the "
+             "earlier Model B. Four of five attempts gave the expected verdict. A re-run with the current "
+             "model also gave SUCCESS. The phone models took about 94 to 149 milliseconds per frame on "
+             "the emulator. The supplement video shows the current build on a real phone. The rest of "
+             "the numbers are on the slide.")],
         9: [("Khagendra",
              "I built the datasets, trained Model A, fine-tuned Gemini and set up the backend."),
             ("Arnav",
