@@ -21,8 +21,9 @@ Proposal graded 28/30. Project 2 - Results due Dec 1, 2026.
 - **Report (PDF):** [`docs/CS663_Project2_Results_Report_Group5.pdf`](docs/CS663_Project2_Results_Report_Group5.pdf)
   (built by `docs/build_report.py`)
 - **Final presentation (PDF):** [`docs/CS663_Project2_Final_Presentation_Group5.pdf`](docs/CS663_Project2_Final_Presentation_Group5.pdf)
+- **Final presentation (PowerPoint, speaker notes included):** [`docs/CS663_Project2_Final_Presentation_Group5.pptx`](docs/CS663_Project2_Final_Presentation_Group5.pptx)
   (built by `docs/build_deck.py`)
-- **Demo video (YouTube):** to be added after the recording.
+- **Demo video (YouTube):** <https://youtu.be/-kCnFCE31_k>
 - **Testing:** [`TESTING.md`](TESTING.md) · **Methodology:** [`METHODOLOGY.md`](METHODOLOGY.md) ·
   **Project history and requirements audit:** [`JOURNEY.md`](JOURNEY.md)
 

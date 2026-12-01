@@ -63,6 +63,7 @@ FIG_APP = DOCS / "figures" / "app"
 VISION_URL = "https://github.com/Khagendra01/cs663-project-2-vision"
 APP_URL = "https://github.com/Khagendra01/cs663-project-2-app"
 BACKEND_URL = "https://cs663-gemini-service-917815040923.us-central1.run.app"
+DEMO_URL = "https://youtu.be/-kCnFCE31_k"
 
 # Model A test result for the pretrained model (ImageNet MobileNetV3-Small backbone frozen, only the
 # new 4-class head trained, i.e. phase 1 of train_model_a.py re-run on its own and scored at its best
@@ -317,7 +318,12 @@ def note(text):
 
 
 def code(text):
-    t = Table([[XPreformatted(text, CODE)]], colWidths=[TEXT_W])
+    # Courier is 0.6 em per character. Shrink the font for a block whose
+    # longest line would otherwise run past the box's right edge.
+    longest = max(len(line.rstrip()) for line in text.splitlines())
+    size = min(CODE.fontSize, (TEXT_W - 14) / (0.6 * longest))
+    style = ParagraphStyle("code_fit", parent=CODE, fontSize=size, leading=size * 1.5)
+    t = Table([[XPreformatted(text, style)]], colWidths=[TEXT_W])
     t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.white),
                            ("BOX", (0, 0), (-1, -1), 0.4, RULE),
                            ("LEFTPADDING", (0, 0), (-1, -1), 6), ("TOPPADDING", (0, 0), (-1, -1), 4),
@@ -644,7 +650,7 @@ def build():
           ["Repository 1: mobile app + backend", f'<link href="{APP_URL}" color="#000000">{APP_URL}</link>'],
           ["Repository 2: models, data, evaluation", f'<link href="{VISION_URL}" color="#000000">{VISION_URL}</link>'],
           ["Live backend (Cloud Run)", BACKEND_URL],
-          ["Demonstration video", "to be added (not recorded yet, see Section 13)"]]
+          ["Demonstration video", f'<link href="{DEMO_URL}" color="#000000">{DEMO_URL}</link> (Section 13)']]
     t = Table([[P(f"<b>{a}</b>", TC), P(b, TC)] for a, b in tp], colWidths=[1.95 * inch, TEXT_W - 1.95 * inch])
     t.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, -1), 0.4, RULE), ("VALIGN", (0, 0), (-1, -1), "TOP"),
                            ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
@@ -740,7 +746,8 @@ def build():
     S.append(table(glance, [1.9, 1.45, 2.25, 1.2], "Results at a glance. Sources are given in the sections below."))
     S += note("<b>Status, stated plainly.</b> The app is built (repository 1, main branch) and runs end to end on the "
               "Android emulator with all three models and the live backend. It has <b>not yet run on a physical "
-              "phone or with a live dog</b>; that run is the demonstration video, which is not recorded yet. All "
+              "phone or with a live dog</b>. The demonstration video (Section 13) shows the app on the emulator judging "
+              "recorded training attempts in replay mode. All "
               "imagery in datasets v1-v4 is openly licensed stock, not the group's own dogs.")
 
     S += H("1.1", "Team contributions", 1)
@@ -1634,12 +1641,24 @@ def build():
 
     # ================================================================ 13 demo
     S += H("13", "Demonstration Video")
-    S += note("<b>YouTube link: to be added.</b> The narrated demonstration has not been recorded yet.")
-    S.append(P("Planned content (repository 1 README, Section 5): the app on a physical phone with a real dog that the models "
-               "have not seen, using the live camera: a Stay SUCCESS, a broken Stay (EARLY_BREAK with its time), the Model B "
-               "check on the result card, the coaching tip, one failure case (dog partly out of frame → UNCERTAIN), and the "
-               "Model lab with tuned Model B next to the Gemini 3 Flash used for coaching, on one photo. It will also give the "
-               "first physical-phone frame rate and latency; this report has only emulator numbers."))
+    S += note(f'<b>YouTube:</b> <link href="{DEMO_URL}" color="#000000">{DEMO_URL}</link> (narrated, 4 min 34 s).')
+    S.append(P("<b>What it shows.</b> The real app (main build) on the Android emulator, with the live Cloud Run backend "
+               "for Model B and the coaching tips. The dog is Nicky, from the public training video \u201cHow to Teach "
+               "Your Dog SIT and STAY\u201d by Diamond Dog Training; we cut it into attempts, cropped around the dog and "
+               "fed the frames to the app's replay mode at 5 fps. None of the models in the app was trained on this "
+               "video (it is in the training split of the separate v3 attempt tune, which the app does not use)."))
+    demo = [["Time", "What happens", "Outcome"],
+            ["0:21", "Model lab: one photo through every model", "Model C finds the dog (83%); Model A, base "
+             "Gemini and Model B all say sitting"],
+            ["0:52", "Sit, clip starting at the trainer's cue", "SUCCESS; Model B VERIFIED the deciding frames"],
+            ["1:30", "Sit, clip starting about 5 s before the sit", "<b>EARLY_BREAK, a wrong verdict</b>: the 3 s "
+             "response window is too short for a slow, lured sit; Model B also saw standing at 3 s"],
+            ["2:12", "Stay, sitting, 5 s", "SUCCESS, held 5.4 s; READY opened by the Model B tie-break; "
+             "Model B VERIFIED"],
+            ["3:10", "Stay, lying down, 5 s", "SUCCESS; Model B VERIFIED; about 100 ms per frame for C + A"]]
+    S.append(table(demo, [0.6, 2.6, 3.6], "Demonstration video contents. Three of the four attempts were judged correctly."))
+    S.append(P("It does not show a physical phone or the live camera, so it gives no physical-phone frame rate or "
+               "latency; every on-device number in this report is from the emulator."))
     return S
 
 

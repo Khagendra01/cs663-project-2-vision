@@ -44,7 +44,7 @@ Sources: the Canvas "Project 2 - Results" rubric (checked Oct 20, 2026), the cou
 | — | Spec: narrated YouTube demo of the actual app via camera (no code/Colab in the video) | **Open** | Issue #2. Script ready. |
 | — | Proposal | **Done** | 28/30. |
 
-Bottom line: the work behind roughly 195 of the 200 points is in place and documented. What remains is the demo video (5 pts) and the physical-phone proof that sits inside the 160-point app item.
+Bottom line: the work behind roughly 195 of the 200 points is in place and documented. The demo video is now recorded (https://youtu.be/-kCnFCE31_k, the app on the emulator in replay mode); what remains is the physical-phone proof that sits inside the 160-point app item.
 
 ## 3. The three models — what each one is
 
