@@ -36,7 +36,7 @@ import reportlab
 from PIL import Image as PILImage
 from reportlab.graphics.shapes import Drawing, Line, Polygon, Rect, String
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_LEFT
+from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_JUSTIFY
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import inch
@@ -63,6 +63,42 @@ FIG_APP = DOCS / "figures" / "app"
 VISION_URL = "https://github.com/Khagendra01/cs663-project-2-vision"
 APP_URL = "https://github.com/Khagendra01/cs663-project-2-app"
 BACKEND_URL = "https://cs663-gemini-service-917815040923.us-central1.run.app"
+
+# Model A test result for the pretrained model (ImageNet MobileNetV3-Small backbone frozen, only the
+# new 4-class head trained, i.e. phase 1 of train_model_a.py re-run on its own and scored at its best
+# epoch), on the same 235 v4 test photos. Read from model-a/pretrained_baseline.json, written by
+# model-a/eval_pretrained_baseline.py. If that file is missing the report shows "-" in the Test cell
+# of the phase-1 row and says the number is still to be added.
+def _load_pretrained():
+    p = Path(__file__).resolve().parent.parent / "model-a" / "pretrained_baseline.json"
+    if not p.exists():
+        return None
+    d = json.loads(p.read_text())
+    r = d["pretrained_phase1_rerun"]
+    return {"correct": r["test"]["correct"], "total": r["test"]["total"], "macro_f1": r["test"]["macro_f1"],
+            "per_class": r["test"]["per_class"], "best_epoch": r["best_epoch"],
+            "val_best": r["val_accuracy_best_epoch"], "val_last": r["val_accuracy_last_epoch"],
+            "fine_tuned": d["fine_tuned"], "source": "model-a/pretrained_baseline.md"}
+
+
+MODEL_A_PRETRAINED = _load_pretrained()
+
+# Model B tuning jobs and endpoints (gemini-finetune/results/v4-eval-2026-11-30/README.md and
+# results/cloud-shell-export-2026-11-26/README.md).
+B_V2_JOB = "2177832170381377536"
+B_V2_ENDPOINT = "projects/917815040923/locations/us/endpoints/3106533764839243776"
+B_V1_JOB = "1708100736908263424"
+B_V1_ENDPOINT_ID = "514008491845746688"
+V1_TAG = "earlier v1 endpoint, Job A, before the Nov 30 swap"   # label for every result measured with v1
+
+# Cropped copies across v4 splits. The splits are by uploader, and on Commons a "(cropped)" version
+# of a photo is often uploaded by a different person, so these pairs passed the source check. They
+# were found by title in provenance.json and confirmed by locating each crop inside its original
+# (normalised cross-correlation 0.95-0.99). (cropped image, its original)
+CROP_PAIRS_V4 = [("ph_cheep_sitting_001.jpg", "ph_alexaner_patrikeev_sitting_001.jpg"),
+                 ("ph_justlettersandnumbers_standing_001.jpg", "ph_antoniok_standing_002.jpg"),
+                 ("ph_justlettersandnumbers_standing_002.jpg", "ph_matthallett_commonswiki_standing_001.jpg"),
+                 ("ph_frei_sein_sitting_002.jpg", "ph_edumegina_sitting_001.jpg")]
 
 
 def load(p):
@@ -103,9 +139,38 @@ def split_stats(prov):
 BY3, SRC3, LEAK3, SPS3, KIND3 = split_stats(PROV3)
 BY4, SRC4, LEAK4, SPS4, KIND4 = split_stats(PROV4)
 LIC4 = Counter(r["license"] for r in PROV4)
-assert len(PROV4) == 1000 and len(PROV3) == 171 and LEAK3 == 0 and LEAK4 == 0
+# LEAK3 / LEAK4 count sources (uploader or video) found in more than one split. A source count of 0
+# does not mean the splits share no image content: see CROP_PAIRS_V4 above.
+assert len(PROV4) == 1000 and len(PROV3) == 171 and LEAK3 == 0
 PROV3_BY_FILE = {Path(r["dest"]).name: r for r in PROV3}
 PROV4_BY_FILE = {Path(r["dest"]).name: r for r in PROV4}
+
+
+def crop_pairs_by_title(prov):
+    """Pairs of images in different splits whose Commons titles differ only by "crop"/"(cropped)"."""
+    groups = defaultdict(list)
+    for r in prov:
+        t = re.sub(r"\.(jpe?g|png)$", "", r["title"].lower())
+        t = re.sub(r"[\s_]*\(?\bcrop(ped)?\b\)?", "", t).strip(" _-")
+        groups[t].append(r)
+    out = set()
+    for rs in groups.values():
+        if any("crop" in r["title"].lower() for r in rs):
+            for i, x in enumerate(rs):
+                for y in rs[i + 1:]:
+                    if x["split"] != y["split"]:
+                        out.add(frozenset((Path(x["dest"]).name, Path(y["dest"]).name)))
+    return out
+
+
+CROP_SPLITS = [(PROV4_BY_FILE[c]["split"], PROV4_BY_FILE[o]["split"]) for c, o in CROP_PAIRS_V4]
+assert crop_pairs_by_title(PROV4) == {frozenset(p) for p in CROP_PAIRS_V4}
+assert all(a != b for a, b in CROP_SPLITS)
+CROP_TEST = [c if PROV4_BY_FILE[c]["split"] == "test" else o for c, o in CROP_PAIRS_V4
+             if "test" in (PROV4_BY_FILE[c]["split"], PROV4_BY_FILE[o]["split"])]
+_tp = {r["file"]: r for r in TEST_PRED}
+A_CLEAN_N = len(TEST_PRED) - len(CROP_TEST)
+A_CLEAN_OK = N_TEST_CORRECT - sum(1 for f in CROP_TEST if _tp[f]["true"] == _tp[f]["pred"])
 
 CLIP_VIDEO = {  # sequence id -> source id in provenance (same six Commons videos)
     "seq01_stand_africanis": "vid_africanis", "seq02_down_batumi": "vid_batumi",
@@ -117,41 +182,46 @@ CLASSES = ["sitting", "standing", "lying_down", "walking"]
 NICE = {"sitting": "sitting", "standing": "standing", "lying_down": "lying down", "walking": "walking"}
 
 # ----------------------------------------------------------------------------- fonts and styles
-FD = Path(reportlab.__file__).parent / "fonts"
-pdfmetrics.registerFont(TTFont("Vera", str(FD / "Vera.ttf")))
-pdfmetrics.registerFont(TTFont("VeraBd", str(FD / "VeraBd.ttf")))
-pdfmetrics.registerFont(TTFont("VeraIt", str(FD / "VeraIt.ttf")))
-pdfmetrics.registerFont(TTFont("VeraBI", str(FD / "VeraBI.ttf")))
-pdfmetrics.registerFontFamily("Vera", normal="Vera", bold="VeraBd", italic="VeraIt", boldItalic="VeraBI")
+# Times New Roman (macOS system copy).
+FD = Path("/System/Library/Fonts/Supplemental")
+pdfmetrics.registerFont(TTFont("TNR", str(FD / "Times New Roman.ttf")))
+pdfmetrics.registerFont(TTFont("TNR-B", str(FD / "Times New Roman Bold.ttf")))
+pdfmetrics.registerFont(TTFont("TNR-I", str(FD / "Times New Roman Italic.ttf")))
+pdfmetrics.registerFont(TTFont("TNR-BI", str(FD / "Times New Roman Bold Italic.ttf")))
+pdfmetrics.registerFontFamily("TNR", normal="TNR", bold="TNR-B", italic="TNR-I", boldItalic="TNR-BI")
 
-INK = colors.HexColor("#1d2733")
-MUTED = colors.HexColor("#5a6573")
-ACCENT = colors.HexColor("#1f4e79")
-ACCENT_L = colors.HexColor("#e8eef5")
-RULE = colors.HexColor("#c9d2dc")
-ZEBRA = colors.HexColor("#f5f7fa")
-NOTE_BG = colors.HexColor("#fff7e6")
-NOTE_BD = colors.HexColor("#e0b252")
-PHONE_C = colors.HexColor("#e3eefa")
-PHONE_B = colors.HexColor("#2f6db3")
-CLOUD_C = colors.HexColor("#eef7ea")
-CLOUD_B = colors.HexColor("#4b8b3b")
+# Black text and rules on white; no other colours.
+INK = colors.black
+MUTED = colors.black
+ACCENT = colors.black
+ACCENT_L = colors.white
+RULE = colors.black
+ZEBRA = colors.white
+NOTE_BG = colors.white
+NOTE_BD = colors.black
+PHONE_C = colors.white
+PHONE_B = colors.black
+CLOUD_C = colors.white
+CLOUD_B = colors.black
 
-BODY = ParagraphStyle("body", fontName="Vera", fontSize=8.8, leading=12.2, textColor=INK,
-                      spaceAfter=5)
-SMALL = ParagraphStyle("small", parent=BODY, fontSize=7.6, leading=10, spaceAfter=3)
-BUL = ParagraphStyle("bul", parent=BODY, leftIndent=11, bulletIndent=2, spaceAfter=2.5)
-CAP = ParagraphStyle("cap", parent=BODY, fontSize=7.6, leading=9.8, textColor=MUTED,
-                     spaceBefore=3, spaceAfter=9)
-H1 = ParagraphStyle("h1", fontName="VeraBd", fontSize=14, leading=18, textColor=ACCENT,
-                    spaceBefore=4, spaceAfter=7, keepWithNext=1)
-H2 = ParagraphStyle("h2", fontName="VeraBd", fontSize=10.4, leading=13.5, textColor=INK,
-                    spaceBefore=8, spaceAfter=4, keepWithNext=1)
-TC = ParagraphStyle("tc", fontName="Vera", fontSize=7.3, leading=9.1, textColor=INK)
-TH = ParagraphStyle("th", parent=TC, fontName="VeraBd", textColor=colors.white)
-CODE = ParagraphStyle("code", fontName="Courier", fontSize=7.2, leading=9, textColor=INK)
+# Body text is 11 pt Times New Roman at 1.5 line spacing (leading = 1.5 x font size).
+BODY = ParagraphStyle("body", fontName="TNR", fontSize=11, leading=16.5, textColor=INK,
+                      spaceAfter=8, alignment=TA_JUSTIFY)
+SMALL = ParagraphStyle("small", parent=BODY, fontSize=10, leading=15, spaceAfter=6)
+BUL = ParagraphStyle("bul", parent=BODY, leftIndent=16, bulletIndent=4, spaceAfter=4)
+CAP = ParagraphStyle("cap", parent=BODY, fontSize=10, leading=15, textColor=MUTED,
+                     spaceBefore=4, spaceAfter=12, alignment=TA_LEFT)
+H1 = ParagraphStyle("h1", fontName="TNR-B", fontSize=16, leading=24, textColor=ACCENT,
+                    spaceBefore=6, spaceAfter=8, keepWithNext=1)
+H2 = ParagraphStyle("h2", fontName="TNR-B", fontSize=12.5, leading=18.75, textColor=INK,
+                    spaceBefore=10, spaceAfter=4, keepWithNext=1)
+# Tables stay a little tighter (1.25) so wide tables remain readable.
+TC = ParagraphStyle("tc", fontName="TNR", fontSize=9.5, leading=11.9, textColor=INK)
+TH = ParagraphStyle("th", parent=TC, fontName="TNR-B", textColor=INK)
+CODE = ParagraphStyle("code", fontName="Courier", fontSize=8.5, leading=12.75, textColor=INK)
 
-TEXT_W = letter[0] - 2 * 0.85 * inch
+MARGIN = 1.0 * inch
+TEXT_W = letter[0] - 2 * MARGIN
 
 
 def sym(s):
@@ -211,11 +281,11 @@ def table(rows, widths, caption=None, header=True, font=None, zebra=True, raw=Fa
         cmds = [("VALIGN", (0, 0), (-1, -1), "TOP"),
                 ("LINEBELOW", (0, 0), (-1, -1), 0.4, RULE),
                 ("BOX", (0, 0), (-1, -1), 0.6, RULE),
-                ("LEFTPADDING", (0, 0), (-1, -1), 3.5), ("RIGHTPADDING", (0, 0), (-1, -1), 3.5),
-                ("TOPPADDING", (0, 0), (-1, -1), 2.2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.6)]
+                ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+                ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5)]
         if header and first == 0:
-            cmds += [("BACKGROUND", (0, 0), (-1, 0), ACCENT)]
-        if zebra:
+            cmds += [("LINEBELOW", (0, 0), (-1, 0), 1.0, INK)]
+        if False and zebra:  # no shaded rows: black on white only
             for k in range(len(part)):
                 i = first + k
                 if (header and i == 0):
@@ -237,18 +307,18 @@ def table(rows, widths, caption=None, header=True, font=None, zebra=True, raw=Fa
 
 
 def note(text):
-    t = Table([[P(text, ParagraphStyle("n", parent=BODY, fontSize=8.2, leading=11, spaceAfter=0))]],
+    t = Table([[P(text, ParagraphStyle("n", parent=BODY, fontSize=10.5, leading=15.75, spaceAfter=0))]],
               colWidths=[TEXT_W])
     t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), NOTE_BG),
-                           ("LINEBEFORE", (0, 0), (0, -1), 2.5, NOTE_BD),
+                           ("BOX", (0, 0), (-1, -1), 0.6, NOTE_BD),
                            ("LEFTPADDING", (0, 0), (-1, -1), 7), ("RIGHTPADDING", (0, 0), (-1, -1), 7),
                            ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
-    return [t, Spacer(1, 7)]
+    return [t, Spacer(1, 10)]
 
 
 def code(text):
     t = Table([[XPreformatted(text, CODE)]], colWidths=[TEXT_W])
-    t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f3f4f6")),
+    t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.white),
                            ("BOX", (0, 0), (-1, -1), 0.4, RULE),
                            ("LEFTPADDING", (0, 0), (-1, -1), 6), ("TOPPADDING", (0, 0), (-1, -1), 4),
                            ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
@@ -267,7 +337,7 @@ def img(path, width=None, height=None, crop=None):
         path = cp
     w, h = PILImage.open(path).size
     if width is not None:
-        W = width * inch
+        W = min(width * inch, TEXT_W)
         H = W * h / w
     else:
         H = height * inch
@@ -292,7 +362,7 @@ def stacked(path, bands, total_h=None, gap=10):
         y = 0
         for i, p in enumerate(parts):
             if i:
-                im.paste((200, 205, 212), (0, y + gap // 2 - 1, src.width, y + gap // 2 + 1))
+                im.paste((0, 0, 0), (0, y + gap // 2 - 1, src.width, y + gap // 2 + 1))
                 y += gap
             im.paste(p, (0, y))
             y += p.height
@@ -333,14 +403,14 @@ def credit(fname, version=4):
 # ----------------------------------------------------------------------------- doc template
 class ReportDoc(BaseDocTemplate):
     def __init__(self, fn, **kw):
-        super().__init__(fn, pagesize=letter, leftMargin=0.85 * inch, rightMargin=0.85 * inch,
-                         topMargin=0.85 * inch, bottomMargin=0.8 * inch,
+        super().__init__(fn, pagesize=letter, leftMargin=MARGIN, rightMargin=MARGIN,
+                         topMargin=MARGIN, bottomMargin=MARGIN,
                          title="CS663 Project 2 - Dog Training Assistant - Documentation Report (Group 5)",
                          author="Group 5: Arnav Verma, Khagendra Khatri", **kw)
         fr = Frame(self.leftMargin, self.bottomMargin, self.width, self.height, id="f",
                    leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
         self.addPageTemplates([PageTemplate("title", [fr], onPage=lambda c, d: None),
-                               PageTemplate("body", [fr], onPage=self._decor)])
+                               PageTemplate("body", [fr], onPage=lambda c, d: None)])
         self._bm = 0
 
     def beforeDocument(self):
@@ -348,7 +418,7 @@ class ReportDoc(BaseDocTemplate):
 
     def _decor(self, c, d):
         c.saveState()
-        c.setFont("Vera", 7)
+        c.setFont("TNR", 7)
         c.setFillColor(MUTED)
         y = letter[1] - 0.55 * inch
         c.drawString(self.leftMargin, y, "CS663 Project 2 · Dog Training Assistant · Group 5")
@@ -383,8 +453,8 @@ class NumberedCanvas(rl_canvas.Canvas):
         n = len(self._saved)
         for st in self._saved:
             self.__dict__.update(st)
-            if self._pageNumber > 1:
-                self.setFont("Vera", 7.5)
+            if False:  # no footer or page numbers
+                self.setFont("TNR", 7.5)
                 self.setFillColor(MUTED)
                 self.drawCentredString(letter[0] / 2, 0.45 * inch, "Page %d of %d" % (self._pageNumber, n))
             super().showPage()
@@ -413,10 +483,10 @@ def arch_diagram():
     def box(x, y, w, h, fill, stroke, title, lines, tsize=7.6, lsize=6.4):
         d.add(Rect(X(x), y, X(w), h, rx=4, ry=4, fillColor=fill, strokeColor=stroke, strokeWidth=0.9))
         cy = y + h - 12
-        d.add(String(X(x + w / 2), cy, title, fontName="VeraBd", fontSize=tsize, textAnchor="middle",
+        d.add(String(X(x + w / 2), cy, title, fontName="TNR-B", fontSize=tsize, textAnchor="middle",
                      fillColor=INK))
         for i, ln in enumerate(lines):
-            d.add(String(X(x + w / 2), cy - 11 - i * 8.6, ln, fontName="Vera", fontSize=lsize,
+            d.add(String(X(x + w / 2), cy - 11 - i * 8.6, ln, fontName="TNR", fontSize=lsize,
                          textAnchor="middle", fillColor=INK))
 
     def arrow(pts, dashed=False, color=INK):
@@ -436,14 +506,14 @@ def arch_diagram():
                       strokeWidth=0.3))
 
     def label(x, y, text, anchor="start", size=6.1, color=MUTED, bold=False):
-        d.add(String(X(x), y, text, fontName="VeraBd" if bold else "Vera", fontSize=size,
+        d.add(String(X(x), y, text, fontName="TNR-B" if bold else "TNR", fontSize=size,
                      textAnchor=anchor, fillColor=color))
 
     # lanes
-    d.add(Rect(X(4), 150, X(395), 146, rx=6, ry=6, fillColor=colors.HexColor("#f6f9fd"),
+    d.add(Rect(X(4), 150, X(395), 146, rx=6, ry=6, fillColor=colors.white,
                strokeColor=PHONE_B, strokeWidth=0.7, strokeDashArray=[3, 2]))
     label(10, 286, "PHONE  (on device, works offline)", bold=True, color=PHONE_B, size=6.8)
-    d.add(Rect(X(4), 6, X(395), 128, rx=6, ry=6, fillColor=colors.HexColor("#f7fbf5"),
+    d.add(Rect(X(4), 6, X(395), 128, rx=6, ry=6, fillColor=colors.white,
                strokeColor=CLOUD_B, strokeWidth=0.7, strokeDashArray=[3, 2]))
     label(10, 124, "CLOUD", bold=True, color=CLOUD_B, size=6.8)
     for i, ln in enumerate(["Cloud Run service", "cs663-gemini-service", "(Node, us-central1);", "models on Vertex AI"]):
@@ -471,7 +541,7 @@ def arch_diagram():
     for i, ln in enumerate(["(phone UI)", "", "verdict + time", "spoken cue +", "vibration", "",
                             "Model B status", "VERIFIED /", "DISPUTED /", "PARTLY /", "NOT CHECKED", "",
                             "coaching tip", "(or built-in tip)", "", "per-attempt log", "CSV + JSON"]):
-        d.add(String(X(446), 270 - i * 9.2, ln, fontName="Vera", fontSize=6.4, textAnchor="middle",
+        d.add(String(X(446), 270 - i * 9.2, ln, fontName="TNR", fontSize=6.4, textAnchor="middle",
                      fillColor=INK))
     arrow([(xs[3] + bw, by + bh / 2 + 18), (406, by + bh / 2 + 18)])
 
@@ -512,7 +582,7 @@ def pct(a, b):
 def seq_rows_nov11():
     a = {s["id"]: s for s in VID_A["sequences"]}
     t = {s["id"]: s for s in VID_T["sequences"]}
-    rows = [["Sequence (frames)", "Expected", "Model A verdict (frames right)", "Tuned Gemini verdict (frames right)"]]
+    rows = [["Sequence (frames)", "Expected", "Model A verdict (frames right)", "Tuned Gemini v1 verdict (frames right)"]]
     for m in MANIFEST:
         sid = m["id"]
         sa, st = a[sid], t[sid]
@@ -532,7 +602,7 @@ def seq_rows_nov11():
 
 
 def seq_rows_nov25():
-    rows = [["Clip", "App command shape", "Model A", "Tuned Gemini", "Human labels", "All as holds (A / tuned / labels)"]]
+    rows = [["Clip", "App command shape", "Model A", "Tuned Gemini (v1)", "Human labels", "All as holds (A / tuned / labels)"]]
     for s in NOV25["sequences"]:
         src = s["sources"]
         shape = ("Down: reach in 3 s, hold 0.6 s" if s["command"] == "down"
@@ -560,19 +630,19 @@ def build():
     S.append(P("CS663 Computer Vision · Project 2", ParagraphStyle("k", parent=BODY, fontSize=10,
                                                                   textColor=MUTED, alignment=TA_CENTER)))
     S.append(Spacer(1, 6))
-    S.append(P("Dog Training Assistant", ParagraphStyle("t", fontName="VeraBd", fontSize=28, leading=34,
+    S.append(P("Dog Training Assistant", ParagraphStyle("t", fontName="TNR-B", fontSize=28, leading=34,
                                                         textColor=ACCENT, alignment=TA_CENTER)))
-    S.append(P("Documentation Report", ParagraphStyle("t2", fontName="Vera", fontSize=15, leading=20,
+    S.append(P("Documentation Report", ParagraphStyle("t2", fontName="TNR", fontSize=15, leading=20,
                                                       textColor=INK, alignment=TA_CENTER, spaceAfter=4)))
     S.append(P("Data documentation · Model results · System documentation",
-               ParagraphStyle("t3", parent=BODY, fontSize=9.5, textColor=MUTED, alignment=TA_CENTER)))
+               ParagraphStyle("t3", parent=BODY, fontSize=11, leading=16.5, textColor=MUTED, alignment=TA_CENTER)))
     S.append(Spacer(1, 0.45 * inch))
     tp = [["Group", "Group 5"],
           ["Members", "Arnav Verma, Khagendra Khatri"],
           ["Course", "CS663 Computer Vision, Fall 2026, California State University, East Bay (Prof. Lynne Grewe)"],
           ["Date", "November 2026"],
-          ["Repository 1: mobile app + backend", f'<link href="{APP_URL}" color="#1f4e79">{APP_URL}</link>'],
-          ["Repository 2: models, data, evaluation", f'<link href="{VISION_URL}" color="#1f4e79">{VISION_URL}</link>'],
+          ["Repository 1: mobile app + backend", f'<link href="{APP_URL}" color="#000000">{APP_URL}</link>'],
+          ["Repository 2: models, data, evaluation", f'<link href="{VISION_URL}" color="#000000">{VISION_URL}</link>'],
           ["Live backend (Cloud Run)", BACKEND_URL],
           ["Demonstration video", "to be added (not recorded yet, see Section 13)"]]
     t = Table([[P(f"<b>{a}</b>", TC), P(b, TC)] for a, b in tp], colWidths=[1.95 * inch, TEXT_W - 1.95 * inch])
@@ -597,9 +667,9 @@ def build():
     # ---------------- TOC
     S.append(P("Contents", H1))
     toc = TableOfContents()
-    toc.levelStyles = [ParagraphStyle("toc0", fontName="VeraBd", fontSize=8.8, leading=11.2, leftIndent=0,
+    toc.levelStyles = [ParagraphStyle("toc0", fontName="TNR-B", fontSize=11, leading=16.5, leftIndent=0,
                                       firstLineIndent=0, spaceBefore=2.2),
-                       ParagraphStyle("toc1", fontName="Vera", fontSize=7.8, leading=9.6, leftIndent=16,
+                       ParagraphStyle("toc1", fontName="TNR", fontSize=10.5, leading=15.75, leftIndent=16,
                                       firstLineIndent=0, textColor=MUTED)]
     toc.dotsMinLevel = 0
     toc.tableStyle = TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 0),
@@ -635,7 +705,8 @@ def build():
         "unless Model C found a dog.",
         "<b>Model A</b> (MobileNetV3-Small fine-tuned by us, on the phone) gives the posture of every frame fast "
         "enough to time a 0.6 s hold.",
-        "<b>Model B</b> (gemini-3.5-flash fine-tuned by us on Vertex AI, in the cloud) scored higher on its own "
+        "<b>Model B</b> (gemini-3.5-flash with a multimodal image + text supervised fine-tune by us on Vertex AI, "
+        "in the cloud; deployed version v2, trained on dataset v4) scored higher on its own "
         "held-out image test (89.4% vs Model A's 74.9% on the same 235 v4 photos) "
         "but takes seconds per call, so it checks the verdict's decisive frames after the attempt "
         "instead of producing the verdict. Base Gemini (gemini-3-flash-preview) writes the coaching text.",
@@ -645,7 +716,9 @@ def build():
                "window and hold timers, and decides between a real break and a dog that was simply not visible."))
     glance = [["Component", "Test", "Result", "Where measured"],
               ["Model A (MobileNetV3-Small, dataset v4)", "235 held-out photos",
-               f"{pct(N_TEST_CORRECT, 235)}, macro-F1 {MACRO_F1:.3f}; val {METRICS['val_accuracy']:.1%}",
+               f"{pct(N_TEST_CORRECT, 235)}, macro-F1 {MACRO_F1:.3f}; val {METRICS['val_accuracy']:.1%}"
+               + (f"; pretrained (frozen backbone) {pct(MODEL_A_PRETRAINED['correct'], MODEL_A_PRETRAINED['total'])}"
+                  if MODEL_A_PRETRAINED else ""),
                "offline, CPU"],
               ["Model B vs base gemini-3.5-flash (dataset v4)", "235 held-out photos",
                "tuned 210/235 = 89.4% vs base 207/235 = 88.1%", "Vertex AI, Nov 30"],
@@ -657,16 +730,38 @@ def build():
                "Section 4.3)", "dog found 96% (dog/cat only: 61%)", "offline, app's model file"],
               ["State machine", "21 Java + 42 Python unit tests", "all pass", "JVM / Python"],
               ["Offline video pipeline", "6 real clips (not held out, Section 4.3)",
-               "Model A 5/6 verdicts; tuned Gemini 6/6", "Python, Nov 11 and Nov 25"],
-              ["Full system (all three models)", "5 replayed attempts",
-               "4/5 expected verdicts; Model B VERIFIED on all 4 verdicts", "<b>Android emulator only</b>"],
+               f"Model A 5/6 verdicts; tuned Gemini 6/6 ({V1_TAG})", "Python, Nov 11 and Nov 25"],
+              ["Full system (all three models)", "5 replayed attempts, Nov 25",
+               f"4/5 expected verdicts; Model B VERIFIED on all 4 verdicts ({V1_TAG})", "<b>Android emulator only</b>"],
+              ["Full system, deployed Model B v2", "1 replayed attempt (seq05, Stay lying 5 s), Nov 30",
+               "SUCCESS, held 5.0 s; Model B v2 VERIFIED 2/2", "<b>Android emulator only</b>"],
               ["On-device time per frame (C + A + crop)", "4 full attempts",
                "median 94-149 ms, p90 128-335 ms", "<b>Android emulator only</b>"]]
     S.append(table(glance, [1.9, 1.45, 2.25, 1.2], "Results at a glance. Sources are given in the sections below."))
     S += note("<b>Status, stated plainly.</b> The app is built (repository 1, main branch) and runs end to end on the "
               "Android emulator with all three models and the live backend. It has <b>not yet run on a physical "
               "phone or with a live dog</b>; that run is the demonstration video, which is not recorded yet. All "
-              "imagery is openly licensed stock, not the group's own dogs.")
+              "imagery in datasets v1-v4 is openly licensed stock, not the group's own dogs.")
+
+    S += H("1.1", "Team contributions", 1)
+    contrib = [["Member", "Main technical contributions", "Commits on main (app / vision), Nov 30"],
+               ["Arnav Verma",
+                "Repository 1: the on-device three-model app (CameraX frame loop, Model C EfficientDet-Lite0 gate and "
+                "IoU tracker, Model A on LiteRT, the SequenceSession state machine with 21 JUnit tests, Model B "
+                "decisive-frame check on the result card), the Gradle wrapper build, the app README and the offline "
+                "Model C / Model A checks in eval/. Repository 2: the Python port of the app's rules (42 tests), the "
+                "Nov 25 video re-evaluation, the pretrained-vs-fine-tuned Model A test comparison, this report's build "
+                "script and the Nov 30 close-out doc fixes.",
+                "5 / 3"],
+               ["Khagendra Khatri",
+                "The proposal; datasets v1-v4 (collection scripts, contact-sheet checks, provenance, Vertex JSONL); Model B tuning "
+                "(v1 = Job A on dataset v3, v2 on dataset v4, v3 = the attempt-level tune on 62 of 88 YouTube attempts) and the base vs tuned evaluations; the Nov 30 backend swap to v2; Model A "
+                "training on v4; the YOLOv8n study for Model C; the Cloud Run backend; the first Android app and the "
+                "Nov 11 Python state machine and video sequence layer; the scenario corpus; TESTING.md, METHODOLOGY.md "
+                "and JOURNEY.md.",
+                "7 / 31"],
+               ["Kokila Ganesan (member until Nov 19)", "Co-author of the proposal.", "-"]]
+    S.append(table(contrib, [1.3, 4.4, 1.1], "Contributions by member, from the commit history of both repositories."))
 
     # ================================================================ 2 architecture
     S += H("2", "System Architecture")
@@ -675,7 +770,7 @@ def build():
                "READY tie-break calls (at most one every 6 s) while Model A is unsure; they can only annotate the "
                "verdict. The verdict therefore never waits on the network."))
     S.append(KeepTogether([arch_diagram(), fig_caption(label="f_arch", text=
-        "System architecture. Blue: on the phone; green: cloud. Solid arrows are the per-attempt data flow; the dashed "
+        "System architecture. Top box: on the phone; bottom box: cloud. Solid arrows are the per-attempt data flow; the dashed "
         "arrow is the optional READY tie-break. Model B's check is also passed to base Gemini so the coaching text "
         "can mention it.")]))
     S += H("2.1", "Processing steps and information passed between components", 1)
@@ -705,7 +800,7 @@ def build():
              "Posture of the dog on every frame, fast enough for timing", "Whole frame resized to 224×224 RGB, "
              "0-255", "sitting / standing / lying_down / walking + softmax confidence", "Phone, every analysed frame",
              "Fine-tuned by us on dataset v4 (626 training images)", "State machine (confidence < 0.65 → unclear frame)"],
-            ["<b>B</b>: gemini-3.5-<br/>flash, supervised fine-tune (Vertex AI)",
+            ["<b>B</b>: gemini-3.5-<br/>flash, multimodal (image + text) supervised fine-tune (Vertex AI), v2",
              "(1) Re-check the 2-3 decisive frames of the verdict; (2) READY tie-break when Model A is unsure 2 s",
              "One JPEG crop + the dataset prompt", "One posture word", "Cloud: Vertex endpoint via Cloud Run",
              "Fine-tuned by us on dataset v4 (626 training images)",
@@ -752,13 +847,20 @@ def build():
         "repository 1 is the old v1 build and does not contain this version.",
         "Point the phone at the dog side-on with the whole dog in frame, pick the command, wait for READY, tap START, "
         "then give the command. <i>Share log</i> exports the attempt's per-frame CSV and JSON summary; "
-        "<i>Model lab</i> runs one photo through C and A on the phone and compares base vs tuned Gemini on it.",
+        "<i>Model lab</i> runs one photo through C and A on the phone and puts tuned Model B next to the Gemini 3 "
+        "Flash model used for coaching (gemini-3-flash-preview). That model is not Model B's tuning base "
+        "(gemini-3.5-flash), so Model lab is a side-by-side view, not the base vs tuned test of Section 6.3.",
     ])
     S += H("3.2", "Building the app", 1)
     S += code("cd cs663-project-2-app/android-app\n"
               "export JAVA_HOME=\"/Applications/Android Studio.app/Contents/jbr/Contents/Home\"   # any JDK 17-21\n"
+              "export ANDROID_HOME=\"$HOME/Library/Android/sdk\"   # your Android SDK; needs SDK Platform 35\n"
               "./gradlew assembleDebug testDebugUnitTest\n"
               "# -> app/build/outputs/apk/debug/app-debug.apk ; 21 SequenceSession unit tests")
+    S.append(P("<i>local.properties</i> (which holds <i>sdk.dir</i>) is not in the repository, so a terminal build from a "
+               "fresh clone stops with \"SDK location not found\" unless ANDROID_HOME is set as above or the project has "
+               "been opened once in Android Studio, which writes that file. Install Android SDK Platform 35 with the "
+               "Android Studio SDK Manager first."))
     S.append(P("Gradle 8.7, Android Gradle Plugin 8.5.2, compileSdk 35, minSdk 24, targetSdk 34, Java 17. Both "
                "<i>.tflite</i> files ship uncompressed in <i>app/src/main/assets/</i> "
                "(<i>efficientdet_lite0.tflite</i>, 4.6 MB; <i>model_a_posture.tflite</i>, 1.95 MB, byte-identical to "
@@ -782,17 +884,18 @@ def build():
 
     # ================================================================ 4 data
     S += H("4", "Data")
-    S.append(P("All imagery is openly licensed stock from Wikimedia Commons (CC0, CC BY, CC BY-SA, public domain), "
+    S.append(P("All imagery in datasets v1-v4 is openly licensed stock from Wikimedia Commons (CC0, CC BY, CC BY-SA, public domain), "
                "credited per image in <i>provenance.json</i>. None of it shows the group's own dogs. Every candidate "
                "was looked at on a contact sheet before it got a label; titles and search results were not trusted. "
                "There are four posture classes: sitting, standing, lying down, walking."))
     ver = [["Version", "Images", "Built", "Used for", "Location (repository 2)"],
            ["v1", "37 video frames, 3 classes", "Oct 26-27", "pilot only", "gemini-finetune/real-data/"],
            ["v2", "110 (73 photos, 37 video frames)", "Oct 27", "superseded", "gemini-finetune/real-data-v2/"],
-           ["<b>v3</b>", "<b>171</b> (134 photos, 37 video frames)", "Oct 27", "<b>Model B fine-tune</b> and its base vs tuned test",
+           ["<b>v3</b>", "<b>171</b> (134 photos, 37 video frames)", "Oct 27", "<b>Earlier Model B</b> (v1, Job A, Oct 29-30) fine-tune and its base vs tuned test",
             "gemini-finetune/real-data-v3/, real-jsonl-v3/"],
            ["<b>v4</b>", "<b>1,000</b> (963 photos, 37 video frames), 250 per class", "Nov 10",
-            "<b>Model A</b> training, validation, test; Model C photo sample", "gemini-finetune/real-data-v4/, real-jsonl-v4/"],
+            "<b>Model A</b> and the deployed <b>Model B</b> (v2, job Nov 29): training, validation, test; Model C photo "
+            "sample", "gemini-finetune/real-data-v4/, real-jsonl-v4/"],
            ["Video clips", "6 clips, 111 frames at 2 fps", "Nov 10", "Sequence evaluation, emulator replay, Model C recall",
             "video-sequence-layer/video-sequences/"],
            ["Scenario corpus", "180 synthetic label streams + advice", "Nov 10", "Model B feedback corpus (not used by the deployed tune)",
@@ -821,7 +924,17 @@ def build():
     S += H("4.2", "Splits and leak checks", 1)
     S.append(P("Splits are made <b>by source</b> (photo uploader or video), never by shuffling images, so no source "
                "appears in two splits. The counts below are recomputed from the provenance files when this report is "
-               "built, including the leak check."))
+               "built, including the source check."))
+    pair_txt = "; ".join(f"{c.rsplit('.', 1)[0]} ({PROV4_BY_FILE[c]['split']}) is a crop of {o.rsplit('.', 1)[0]} "
+                         f"({PROV4_BY_FILE[o]['split']})" for c, o in CROP_PAIRS_V4)
+    S.append(P(f"<b>Cropped copies across splits.</b> Splitting by uploader does not catch a photo that a second "
+               f"person re-uploaded as a crop, and v4 has {len(CROP_PAIRS_V4)} such pairs: {pair_txt}. They were found "
+               "by title in <i>provenance.json</i> and confirmed by locating each crop inside its original image. "
+               f"{len(CROP_TEST)} of the 235 test photos are affected, and in two of those pairs the other copy is in "
+               "validation, which Model A used only for early stopping and best-weight selection and Model B only as the tuning job's validation "
+               f"set. Without those {len(CROP_TEST)} test photos Model A scores {pct(A_CLEAN_OK, A_CLEAN_N)} "
+               f"(vs {pct(N_TEST_CORRECT, 235)} on all 235). Model B's per-image results are not in the repository, so "
+               "its score without them is not given. A re-split that removes these pairs is left for after Dec 1."))
     rows = [["Split", "sitting", "standing", "lying down", "walking", "Total", "Sources", "Photos / video frames"]]
     for sp in ("train", "validation", "test"):
         n = [BY4[(sp, c)] for c in CLASSES]
@@ -830,7 +943,8 @@ def build():
                  f"<b>{len(PROV4)}</b>", f"<b>{len(SRC4)}</b>", f"{sum(v for (k, _), v in KIND4.items() if k == 'photo')} / "
                  f"{sum(v for (k, _), v in KIND4.items() if k == 'video')}"])
     S.append(table(rows, [1.0, 0.7, 0.7, 0.8, 0.7, 0.6, 0.7, 1.4],
-                   f"Dataset v4 (Model A). Source leaks between splits: <b>{LEAK4}</b> of {len(SRC4)} sources."))
+                   f"Dataset v4 (Models A and B). Sources in more than one split: <b>{LEAK4}</b> of {len(SRC4)}; "
+                   f"image content shared across splits: <b>{len(CROP_PAIRS_V4)}</b> cropped-copy pairs (see text)."))
     rows = [["Split", "sitting", "standing", "lying down", "walking", "Total", "Sources"]]
     for sp in ("train", "validation", "test"):
         n = [BY3[(sp, c)] for c in CLASSES]
@@ -838,8 +952,8 @@ def build():
     rows.append(["<b>v3 total</b>", *[f"<b>{sum(BY3[(s, c)] for s in ('train', 'validation', 'test'))}</b>" for c in CLASSES],
                  f"<b>{len(PROV3)}</b>", f"<b>{len(SRC3)}</b>"])
     S.append(table(rows, [1.0, 0.75, 0.75, 0.85, 0.75, 0.7, 0.75],
-                   f"Dataset v3 (Model B). Source leaks: <b>{LEAK3}</b>. All 37 video frames are in train; the 43 test "
-                   "images are all photos."))
+                   f"Dataset v3 (earlier Model B, Job A). Sources in more than one split: <b>{LEAK3}</b>. All 37 video "
+                   "frames are in train; the 43 test images are all photos."))
     lic_photo = [(k, v) for k, v in LIC4.most_common() if not k.startswith("see ")]
     n_vid_lic = sum(v for k, v in LIC4.items() if k.startswith("see "))
     top_lic = ", ".join(f"{k} {v}" for k, v in lic_photo[:6])
@@ -866,10 +980,12 @@ def build():
                    "The six clips (2 fps; 10-12 s, seq06 3.6 s) and the dataset split of each source video "
                    "(provenance files)."))
     S += note("<b>Overlap with training data.</b> The clips were cut from the same six Commons videos that supplied "
-              "the 37 video frames of v1-v4. In v3 all six videos are in the <b>training</b> split, so Model B has "
-              "seen frames of every clip's source video; in v4 the three lying-down videos (Batumi, Snoring, Panting) "
-              "are in training and the other three are in the test split. Results on the clips are therefore not "
-              "held-out results, for either model, and the accept rule of Model C was also chosen on these clips. "
+              "the 37 video frames of v1-v4. The earlier v1 Model B (Job A) was trained on v3, where all six videos are "
+              "in the <b>training</b> split, so every clip result measured with the v1 endpoint (Nov 11 and Nov 25) is "
+              "on videos it had seen. The deployed v2 Model B and Model A are both trained on v4, where the three "
+              "lying-down videos (Batumi, Snoring, Panting) are in training and the other three (Africanis, Mission, "
+              "Wagging) are in the test split. Results on the clips are therefore not held-out results for any of "
+              "these models, and the accept rule of Model C was also chosen on these clips. "
               "The held-out numbers are the image test splits in Sections 5-7.")
     S += H("4.4", "Limitations and potential biases", 1)
     S += bullets([
@@ -882,15 +998,6 @@ def build():
         "Breed, viewpoint and lighting were not balanced; dogs that are lying flat, curled up or seen from above "
         "are rarer in photos than in phone video, which shows in Model C's results (Section 7).",
     ])
-    S += H("4.5", "Synthetic scenario corpus (Model B feedback)", 1)
-    S.append(P("<i>model-b-scenarios/scenarios.jsonl</i>: 180 programmatic scenarios (<i>build_scenarios.py</i>, seed "
-               "20261110; 12 behaviour patterns × 5 commands, targets 3-30 s), each a posture label stream with a verdict "
-               "and rule-based trainer advice. Counts: SUCCESS 60 / EARLY_BREAK 80 / UNCERTAIN 40; Sit 40, Down 49, "
-               "Stand 28, Walk 31, Stay 32. Every verdict was checked by running the stream through the Nov 11 state "
-               "machine. These are synthetic text, not recordings, and are presented as such; the deployed Model B was "
-               "<b>not</b> tuned on them. Section 10.3 shows that 61 of the Sit/Down rows encode a duration rule the "
-               "app no longer uses."))
-
     # ================================================================ 5 Model A
     S += H("5", "Model A Specs: student fine-tuned MobileNetV3-Small")
     p1, p2 = METRICS["phase1"], METRICS["phase2"]
@@ -914,13 +1021,23 @@ def build():
     S += H("5.1", "Training, validation and test results", 1)
     a, va, l, vl = HIST["accuracy"], HIST["val_accuracy"], HIST["loss"], HIST["val_loss"]
     e1 = HIST["epochs_phase1"]
+    mp = MODEL_A_PRETRAINED
+    p1_test = (f"{mp['correct'] / mp['total']:.3f} ({mp['correct']}/{mp['total']}), best epoch {mp['best_epoch']}"
+               if mp else "-")
     res = [["Point", "Train accuracy", "Train loss", "Validation accuracy", "Validation loss", "Test accuracy"],
-           [f"End of phase 1 (epoch {e1})", f"{a[e1-1]:.3f}", f"{l[e1-1]:.3f}", f"{va[e1-1]:.3f}", f"{vl[e1-1]:.3f}", "-"],
+           [f"End of phase 1 (epoch {e1}): pretrained backbone frozen", f"{a[e1-1]:.3f}", f"{l[e1-1]:.3f}",
+            f"{va[e1-1]:.3f}", f"{vl[e1-1]:.3f}", p1_test],
            [f"End of phase 2 (epoch {len(a)})", f"{a[-1]:.3f}", f"{l[-1]:.3f}", f"{va[-1]:.3f}", f"{vl[-1]:.3f}",
             f"<b>{METRICS['test_accuracy']:.3f}</b> ({N_TEST_CORRECT}/235)"]]
-    S.append(table(res, [1.6, 0.9, 0.8, 1.1, 1.0, 1.4],
-                   "Model A results (history.json, metrics.json). Training numbers are Keras running averages with "
-                   "augmentation and dropout active."))
+    S.append(table(res, [1.6, 0.9, 0.8, 1.1, 1.0, 1.4], label="t_ares", caption=
+                   "Model A results (history.json, metrics.json"
+                   + (f", {mp['source']}" if mp else "") + "). Training numbers are Keras running averages with "
+                   "augmentation and dropout active. The phase-1 row is the pretrained backbone with only the new "
+                   "head trained" + (f". Its train and validation numbers are from the last phase-1 epoch ({e1}); its "
+                                     f"test score is from the best phase-1 epoch ({mp['best_epoch']}, validation "
+                                     f"{mp['val_best']:.3f}), whose weights early stopping restored and phase 2 started "
+                                     "from, scored by a re-run of phase 1 that reproduced the original log."
+                                     if mp else "; its test score is to be added.")))
     S.append(fig(MA / "curves.png", 5.1, label="f_curves", caption="Model A accuracy (left) and loss (right), train vs validation, over all 23 epochs; "
                                           "the dashed line marks the start of fine-tuning (model-a/curves.png)."))
     S.append(P(f"The gap between train ({a[-1]:.3f}) and validation ({va[-1]:.3f}) accuracy at the end, with validation "
@@ -949,6 +1066,36 @@ def build():
                f"that look alike in one frame: standing called sitting ({CM[1][0]}) or walking ({CM[1][3]}); walking called "
                f"sitting ({CM[3][0]}) or standing ({CM[3][1]}). Sitting has high recall but low precision because other "
                f"postures fall into it. The proposal's target of macro-F1 ≥ 0.80 was <b>missed</b> ({MACRO_F1:.3f})."))
+    n_major = max(PC[c]["support"] for c in CLASSES)
+    if mp:
+        f1_txt = f", macro-F1 {mp['macro_f1']:.3f}" if mp.get("macro_f1") is not None else ""
+        ft = mp["fine_tuned"]
+        assert ft["correct"] == N_TEST_CORRECT and abs(ft["macro_f1"] - MACRO_F1) < 5e-4
+        S.append(P(f"<b>Pretrained vs fine-tuned.</b> The ImageNet model on its own predicts 1,000 object classes and "
+                   "has no posture classes, so the smallest model that can be scored on this task is the ImageNet "
+                   "MobileNetV3-Small backbone, frozen, with only the new 4-class head trained (phase 1). We re-ran "
+                   "phase 1 on its own with the same seed, split, augmentation and callbacks; its log matched the "
+                   "original phase-1 log for all 15 epochs, and early stopping again restored epoch "
+                   f"{mp['best_epoch']}. That pretrained model scored {pct(mp['correct'], mp['total'])}{f1_txt} on the "
+                   f"same 235 test photos ({mp['source']}). After fine-tuning the top backbone layers, Model A scored "
+                   f"{pct(N_TEST_CORRECT, 235)}, macro-F1 {MACRO_F1:.3f}: {N_TEST_CORRECT - mp['correct']} more test "
+                   f"photos right. Always answering the largest class would score {pct(n_major, 235)}."))
+        cmp_rows = [["Class (test support)", "Pretrained recall", "Fine-tuned recall", "Pretrained F1", "Fine-tuned F1"]]
+        for c in CLASSES:
+            a_, b_ = mp["per_class"][c], ft["per_class"][c]
+            cmp_rows.append([f"{NICE[c]} ({a_['support']})", f"{a_['recall']:.3f} ({a_['correct']}/{a_['support']})",
+                             f"{b_['recall']:.3f} ({b_['correct']}/{b_['support']})", f"{a_['f1']:.3f}", f"{b_['f1']:.3f}"])
+        cmp_rows.append(["<b>All 235</b>", f"<b>{mp['correct'] / mp['total']:.3f}</b> ({mp['correct']}/{mp['total']})",
+                         f"<b>{N_TEST_CORRECT / 235:.3f}</b> ({N_TEST_CORRECT}/235)",
+                         f"{mp['macro_f1']:.3f} (macro)", f"{MACRO_F1:.3f} (macro)"])
+        S.append(table(cmp_rows, [1.5, 1.3, 1.3, 1.0, 1.0], label="t_apre", caption=
+                       "Model A, pretrained (frozen ImageNet backbone, new head only) vs fine-tuned, on the 235 v4 test "
+                       "photos (model-a/pretrained_baseline.md, pretrained_baseline.json). Of the 17 extra correct "
+                       "photos, 9 are sitting and 5 walking; standing gains 2 and lying down 1."))
+    else:
+        S.append(P("<b>Pretrained vs fine-tuned.</b> The test score of the pretrained model (ImageNet backbone frozen, "
+                   "only the new head trained, end of phase 1) is to be added; Table " + ref("t_ares") + " shows its "
+                   f"validation accuracy. For scale, always answering the largest class would score {pct(n_major, 235)}."))
     S += H("5.3", "Successful examples", 1)
     succ = [("ph_presto808_sitting_001.jpg", "sitting", 0.999), ("ph_adventurous36_standing_002.jpg", "standing", 0.999),
             ("ph_nicole_qowens_lying_down_001.jpg", "lying_down", 1.000), ("ph_chyah_walking_002.jpg", "walking", 1.000)]
@@ -993,7 +1140,8 @@ def build():
     # values typed from gemini-finetune/results/tuned-results.md, base-results.md, submission-attempt2-draft.md
     spec = [["Item", "Value"],
             ["Base model", "gemini-3.5-flash"],
-            ["Method / platform", "Supervised fine-tuning on Vertex AI, Google Cloud project cs663-dog-training, region us-central1"],
+            ["Method / platform", "Multimodal (image + text) supervised fine-tuning on Vertex AI, Google Cloud project "
+                                  "cs663-dog-training, region us-central1"],
             ["Tuning job", "Job v2, 2177832170381377536: created Nov 29, 2026 9:31 AM PT, finished Nov 29 10:10 AM PT (about 40 min). Earlier model: Job A, 1708100736908263424 (v3, Oct 29-30, about 17 h)"],
             ["Hyperparameters", "1 epoch, learning-rate multiplier 1.0, adapter size 4"],
             ["Training data", "Dataset v4 JSONL: train 626, validation 139 (single image + fixed prompt → one label); test 235 held out"],
@@ -1003,24 +1151,35 @@ def build():
             ["Called by", "POST /api/fine-tuned-gemini on the Cloud Run backend; body {prompt, imageBase64, mimeType} → {text}"],
             ["Role in the app", "Re-checks the 2-3 decisive frames of each verdict; READY tie-break when Model A is unsure for 2 s "
                                 "(at most once every 6 s)"],
-            ["Code", "gemini-finetune/: build_jsonl.py, assemble_v4.py, upload_to_gcs.sh, test_tuned_model.py, evaluate.py; results in gemini-finetune/results/v4-eval-2026-11-30/"]]
+            ["Code", "gemini-finetune/: build_jsonl.py, assemble_v4.py, upload_to_gcs.sh; the v4 evaluation script "
+                     "results/cloud-shell-export-2026-11-26/tuned_eval_us.py (used for both base and tuned); results in "
+                     "gemini-finetune/results/v4-eval-2026-11-30/"]]
     S.append(table(spec, [1.2, 5.6], "Model B specification (gemini-finetune/results/v4-eval-2026-11-30/, "
                                      "cloud-run-backend/index.js)."))
     S.append(P("<b>Note:</b> the Cloud Run backend now serves the v2 endpoint (revision cs663-gemini-service-00003-rms); "
                "TUNED_ENDPOINT is projects/917815040923/locations/us/endpoints/3106533764839243776, swapped Nov 30, 2026 "
-               "at 01:08 AM PT after v2 won the v4 comparison, 210/235 = 89.36% against v1's 208/235 = 88.51%."))
-    S.append(P("<b>What the tuning taught.</b> The proposal planned to tune Gemini on whole training attempts (command, "
-               "posture timeline, 3-5 crops and a JSON verdict). The v2 model in the app is single-image posture classification on "
-               "v4 (626 train images, job run Nov 29), because the tuning was done as the separate Gemini fine-tuning "
-               "exercise in single-image form. The attempt-format tune the proposal describes was run separately on "
-               "Nov 30 as v3 (Section 6.4): it tied its base model on 15 held-out attempts and is not the model in the app. "
-               "The earlier v3 tuning (Job A, 171 images) was the previous model. The sequence "
-               "reasoning in the app comes from the state machine, and the JSON "
-               "contract exists only in the runtime coaching step."))
+               "at 01:08 AM PT after v2 won the v4 comparison, 210/235 = 89.36% against v1's 208/235 = 88.51%. "
+               "That v1 score is not a held-out score: 38 of the 235 v4 test photos (32 from v3 train, 6 from v3 "
+               "validation) are byte-identical to images v1 was tuned on, so the v2 vs v1 comparison favours v1. The "
+               "base vs v2 comparison of Section 6.3 is clean: no v4 test image is byte-identical to a v4 training or "
+               "validation image (the cropped copies of Section 4.2 are a separate, smaller issue)."))
+    S.append(P("<b>What was tuned.</b> Model B is a multimodal (image + text) supervised fine-tune of gemini-3.5-flash on "
+               "the 626 v4 training images: each record is one photo plus the fixed text prompt, with the posture word "
+               "as the answer. It is not the attempt-level tune the proposal planned (command, posture timeline, 3-5 "
+               "crops and a JSON verdict per training attempt), because only 6 licensed clips exist, far too few "
+               "attempts to tune on. The tune was redone on Nov 29 (job v2 on dataset v4, replacing Job A on v3), again "
+               "in single-image form. The attempt-format tune was run separately on Nov 30 as v3 (Section 6.4), on "
+               "62 training attempts from a set of 88 cut from public YouTube videos; it tied its base model on 15 held-out attempts and is not "
+               "the model in the app. The sequence "
+               "reasoning in the app comes from the state machine, and the JSON contract exists only in the runtime "
+               "coaching step."))
     S += H("6.1", "Training and validation", 1)
     S.append(P("The tuning job ran one epoch over the 626 training records, with the 139 validation records as its "
-               "validation set. The job's training and validation loss values are not stored in either repository, so "
-               "no tuning curves are shown; the evaluation of Model B is the held-out test comparison below."))
+               "validation set. Job v2's training and validation loss values are not stored in either repository yet, so "
+               "no tuning curves are shown for it; the evaluation of Model B is the held-out test comparison below. For "
+               "the earlier v1 model (Job A on v3) the values read off the Vertex console are in "
+               f"<i>results/cloud-shell-export-2026-11-26/tuning_curves_{B_V1_JOB}.txt</i> (at the end of its one "
+               "epoch: train loss 0.263, validation loss 0.347, train accuracy 0.949, validation accuracy 0.966)."))
     S += H("6.2", "Test results", 1)
     S.append(P("235 held-out v4 photos (sitting 62, standing 49, walking 62, lying down 62), the exact training prompt, strict "
                "exact-match scoring (the reply must be exactly one label; a sentence counts as invalid). Measured Nov 30, "
@@ -1028,7 +1187,7 @@ def build():
     S += H("6.3", "Base vs fine-tuned Gemini", 1)
     bt = [["Model", "Strict accuracy", "Invalid / error", "sitting (62)", "standing (49)", "walking (62)", "lying down (62)"],
           ["Base gemini-3.5-flash", "207/235 = 88.1%", "8", "60/62", "48/49", "37/62", "62/62"],
-          ["<b>Fine-tuned (Model B)</b>", "<b>210/235 = 89.4%</b>", "2*", "62/62", "48/49", "38/62", "62/62"]]
+          ["<b>Fine-tuned (Model B, v2)</b>", "<b>210/235 = 89.4%</b>", "2*", "62/62", "48/49", "38/62", "62/62"]]
     S.append(table(bt, [1.75, 1.1, 0.85, 0.7, 0.8, 0.75, 0.95],
                    "Base vs fine-tuned Gemini on the same 235 v4 images (gemini-finetune/results/v4-eval-2026-11-30/). "
                    "*The tuned model's 2 non-answers are 1 invalid reply and 1 API error (429 RESOURCE_EXHAUSTED on a "
@@ -1040,26 +1199,30 @@ def build():
           ["lying down", "0 / 0", "0 / 0", "0 / 0", "62 / 62", "0 / 0"]]
     S.append(table(cm, [1.3, 0.9, 0.9, 0.9, 0.9, 0.9], "Confusion matrices, base / tuned (rows true)."))
     S.append(P("The gain is three images: sitting +2 (60/62 to 62/62) and walking +1 (37/62 to 38/62); standing is tied "
-               "at 48/49 and lying down at 62/62. Both models miss the same standing/walking pair: the tuned model reads "
-               "walking as standing 20 times, the base 18 times. The tuned model's standing non-answer is a 429 "
-               "rate-limit error on one image, counted incorrect and not retried. The tuned model also outscores Model A "
-               "on images (89.4% vs 74.9%) on the same 235-image test set. For reference, base gemini-3-flash-preview "
-               "scored 40/43 = 93.0% on the earlier v3 test; it was not re-measured on v4 and is a different base model, "
-               "not the tuning base."))
+               "at 48/49 and lying down at 62/62. The gain is in output format, not in recognition: the base model gave "
+               "8 non-answers (replies that were not exactly one label) and 20 wrong labels, the tuned model 2 "
+               "non-answers (1 invalid reply, 1 API error) and 23 wrong labels. Both models miss the same standing/walking "
+               "pair: the tuned model reads walking as standing 20 times, the base 18 times. The tuned model's standing "
+               "non-answer is a 429 rate-limit error on one image, counted incorrect and not retried. The tuned model also outscores Model A "
+               "on images (89.4% vs 74.9%) on the same 235-image test set. The earlier v1 model (Job A, dataset v3), "
+               "before the Nov 30 swap, scored 38/43 = 88.4% vs base gemini-3.5-flash 37/43 = 86.0% on the 43-image v3 "
+               "test split (gemini-finetune/results/tuned-results.md, base-results.md). For reference, base "
+               "gemini-3-flash-preview scored 40/43 = 93.0% on that same earlier v3 test; it was not re-measured on v4 "
+               "and is a different base model, not the tuning base."))
     S += H("6.4", "Multimodal fine-tune v3: whole attempts", 1)
     S.append(P("On Nov 30 we also ran the tune the proposal actually describes: whole attempts, not single images. "
-               "The data is 88 labelled attempts cut from 22 public YouTube dog-training videos (DOWN 49, SIT 10, "
+               "The data is 88 labelled attempts from 21 public YouTube dog-training videos (22 source IDs; sit01 and stay01 are the same video) (DOWN 49, SIT 10, "
                "STAY 29; verdicts SUCCESS 50, EARLY_BREAK 29, UNCERTAIN 9; 1,079 frames at 1 fps, 25 of them unclear). "
                "The split is by source video, so the 15 test attempts come from videos the model never saw in training: "
                "train 62, validation 11, test 15. The job (4661016509550690304, display name dog-training-gemini-v3) ran "
                "1 epoch, adapter size 4, learning-rate multiplier 1.0, on 62 training examples, and finished in about "
                "20 minutes (created 12:35 PM PT, succeeded 12:55 PM PT) for 897,573 billable tokens, about $9. "
                "The tuned model is projects/917815040923/locations/us/models/5626755153190191104@1, served at endpoint "
-               "projects/917815040923/locations/us/endpoints/4234122521542131712. This v3 is not the Oct 29 "
-               "dataset-v3 tuning (Job A, 171 images); it only shares the name."))
+               "projects/917815040923/locations/us/endpoints/4234122521542131712. v3 is the third Model B tune, "
+               "after v1 (Job A, dataset v3) and v2 (dataset v4); it is not trained on dataset v3."))
     v3t = [["Model", "Held-out attempts", "Correct"],
-           ["Base gemini-3.5-flash", "15 (10 SUCCESS, 5 EARLY_BREAK)", "13/15 = 86.7%"],
-           ["<b>Fine-tuned v3 (attempts)</b>", "15 (10 SUCCESS, 5 EARLY_BREAK)", "<b>13/15 = 86.7%</b>"]]
+           ["Base gemini-3.5-flash", "15 (9 SUCCESS, 6 EARLY_BREAK)", "13/15 = 86.7%"],
+           ["<b>Fine-tuned v3 (attempts)</b>", "15 (9 SUCCESS, 6 EARLY_BREAK)", "<b>13/15 = 86.7%</b>"]]
     S.append(table(v3t, [2.0, 2.6, 1.4],
                    "Base vs fine-tuned v3 on the same 15 held-out attempts (gemini-finetune/attempts-youtube/datasets/; "
                    "per-attempt JSONs in gs://cs663-dog-training-dog-data/results/v3-attempt-eval-2026-11-30/)."))
@@ -1077,22 +1240,27 @@ def build():
           ("ph_sardaka_walking_002.jpg", "true walking → <b>\"standing\"</b> (wrong)"),
           ("ph_f_standing_002.jpg", "true standing → <b>\"Based on the image, the dog is **standing**.\"</b> (invalid format)")]
     cells = [(img(GF / PROV3_BY_FILE[f]["dest"], height=1.15), f"{t}<br/>{credit(f, 3)}") for f, t in ex]
-    S.append(image_row(cells, label="f_bex", caption="Fine-tuned Gemini on held-out v3 test photos (earlier run, Oct 30): one success and three failures "
-                              "(tuned-results.md spot checks). The v4 run's failures follow the same pattern (walking read as standing)."))
+    S.append(image_row(cells, label="f_bex", caption="Earlier v1 model (Job A, dataset v3) on held-out v3 test photos, "
+                              "Oct 30: one success and three failures (tuned-results.md spot checks). The per-image files of "
+                              "the v4 run are not in the repository; its confusion matrix shows the same main failure "
+                              "(walking read as standing)."))
     S.append(P("Why: the two wrong labels are the standing/walking pair, where one frame cannot show motion; the format "
                "failures are the base model's habit of answering in a sentence, which one epoch of tuning did not "
-               "fully overwrite. On the video clips the tuned endpoint read 110 of 111 frames correctly, including both "
-               "standing clips that defeat Model A, but its training set contains frames of all six source videos "
-               "(Section 4.3), so that number does not show generalisation."))
+               f"fully overwrite. On the video clips the tuned model ({V1_TAG}) read 110 of 111 frames correctly, "
+               "including both standing clips that defeat Model A, but its training set contains frames of all six "
+               "source videos (Section 4.3), so that number does not show generalisation. The clips have not been "
+               "re-run frame by frame with the v2 endpoint."))
     S += H("6.6", "Model B at runtime", 1)
-    S.append(P("In the four emulator attempts that reached a verdict (Section 10.4), Model B answered every key frame and "
-               "supported every verdict: VERIFIED 2/2, 2/2, 2/2 and 3/3, at 2.7-4.8 s per call. In the separate replay "
-               "session shown in Figure " + ref("f_guicards") + " (also the emulator), its five calls took 3.1-8.3 s "
-               "and again agreed with both verdicts. In the constructed break "
-               "it said <i>standing</i> on the two break frames where Model A said <i>sitting</i>: right where Model A was "
-               "wrong. The verdict was still correct (the dog left lying down either way), so the check agreed with the "
-               "verdict while exposing the wrong Model A label in the log. Model B never changes a verdict; a "
-               "contradiction is shown as DISPUTED."))
+    S.append(P(f"In the four Nov 25 emulator attempts that reached a verdict (Section 10.3; {V1_TAG}), Model B answered "
+               "every key frame and supported every verdict: VERIFIED 2/2, 2/2, 2/2 and 3/3, at 2.7-4.8 s per call. In "
+               "the separate Nov 25 replay session shown in Figure " + ref("f_guicards") + " (also the emulator and the "
+               "v1 endpoint), its five calls took 3.1-8.3 s and again agreed with both verdicts. In the constructed break "
+               "(Nov 25, v1 endpoint) it said <i>standing</i> on the two break frames where Model A said <i>sitting</i>: "
+               "right where Model A was wrong. The verdict was still correct (the dog left lying down either way), so the "
+               "check agreed with the verdict while exposing the wrong Model A label in the log. With the deployed v2 "
+               "endpoint, the Nov 30 emulator smoke test of the main build (Stay lying 5 s on seq05) gave SUCCESS, held "
+               "5.0 s, Model B VERIFIED 2/2 at 6.4-6.8 s per frame, and a coaching tip in 3.2 s. Model B never changes a "
+               "verdict; a contradiction is shown as DISPUTED."))
 
     # ================================================================ 7 Model C
     S += H("7", "Additional Models Specs (Model C)")
@@ -1113,18 +1281,6 @@ def build():
           ["v4 test sample (seed 42, from the 235 test photos)", "60", "49", "<b>81.7%</b>", "0.759"],
           ["Video clip frames", "111", "65", "<b>58.6%</b>", "0.667"]]
     S.append(table(yo, [2.9, 0.8, 1.0, 1.0, 1.1], "YOLOv8n detection (model-c/results.md)."))
-    per = [["Clip", "seq01 standing", "seq02 lying", "seq03 walking", "seq04 lying", "seq05 lying", "seq06 standing"],
-           ["Detected", "12/20", "<b>3/20</b>", "16/24", "9/20", "18/20", "7/7"]]
-    S.append(table(per, [0.9, 1, 1, 1, 1, 1, 1], "YOLOv8n per clip. Photos per class: sitting 16/17, standing 10/11, walking "
-                                                 "12/16, lying down 11/16 (69%)."))
-    S.append(image_row(
-        [(img(MC / "examples" / "ex2_standing_seq01_frame007.jpg", height=1.2), "standing dog, 0.94 (seq01 frame 7)"),
-         (img(MC / "examples" / "ex3_lying_v4_yukikoko.jpg", height=1.2), "lying dog, 0.96 (v4 test photo)"),
-         (img(MC / "examples" / "ex6_FAILURE_batumi_frame010_no_detection.jpg", height=1.2),
-          "<b>failure</b>: lying dog on dark pavement, no box (seq02 frame 10)")],
-        "YOLOv8n outputs as produced (model-c/examples/): two successes and one failure. Frames from Commons videos "
-        "\"Africanis Dogs Resting In Grass\" (CC0) and \"Batumi2025dog-laying-relax\" (Vitaly Zdanevich, CC BY 4.0); photo "
-        "credit: " + credit("ph_yukikoko_lying_down_001.jpg") + ".", label="f_cex"))
     S.append(P("Failure modes, from looking at every missed frame: top-down or rotated views (seq02, a portrait video of a "
                "dog flat on dark pavement, 17/20 missed); curled dogs seen from behind (seq04 frames 10-20); extreme "
                "close-ups; dogs cut off by the frame edge; small distant dogs; and plain flicker (seq01 frame 7 found at "
@@ -1148,8 +1304,8 @@ def build():
     S += H("8", "Mobile Application GUI + Specs")
     S.append(P("One training screen (<i>SequenceActivity</i>) carries the whole flow: live preview with the tracked box and "
                "posture label, command / posture / duration pickers, START and STOP, a status line and progress bar, and the "
-               "result card. A second screen (<i>Model lab</i>) runs a single photo through C and A and compares base vs "
-               "tuned Gemini. The course asks that the user can start the task, see that processing is happening, receive "
+               "result card. A second screen (<i>Model lab</i>) runs a single photo through C and A and puts tuned "
+               "Model B next to the Gemini 3 Flash model used for coaching. The course asks that the user can start the task, see that processing is happening, receive "
                "the result and recover when the system cannot decide; Figures " + ref("f_guiflow") + "-" + ref("f_guifail")
                + " show each of these."))
     # status text under each panel is transcribed from the same screenshot
@@ -1181,8 +1337,8 @@ def build():
         + ref("f_guiflow") + "; its closing coaching note runs under the phone's navigation bar and is left out. The right "
         "card is the constructed break clip (seq05 lying frames followed by seq01 standing frames, not a real break): "
         "Model B sees <i>standing</i> on the break frames where Model A says <i>sitting</i>. These two attempts come "
-        "from a separate replay session on Nov 25, so their on-device latencies and Model B call times (3.1-8.3 s) "
-        "differ from Table " + ref("t_fullsys") + ".", label="f_guicards", valign="TOP"))
+        "from a separate replay session on Nov 25 (" + V1_TAG + "), so their on-device latencies and Model B "
+        "call times (3.1-8.3 s) differ from Table " + ref("t_fullsys") + ".", label="f_guicards", valign="TOP"))
     S.append(KeepTogether([Table([[img(FIG_APP / "06_break_model_a_misreads_standing.jpg", height=2.45),
                                    [P("<b>Recovering when the system is unsure or wrong.</b>", BODY)] + bullets([
                                        "Unclear frames (no dog, low confidence) are shown as such and lead to UNCERTAIN, "
@@ -1195,7 +1351,7 @@ def build():
                                        "confirm.",
                                        "The screenshot shows the limit of this: Model A reads the standing Africanis dog as "
                                        "<i>sitting 96%</i>. A confident wrong label passes the 0.65 gate, so a Stand "
-                                       "attempt with this dog never reaches READY (Section 10.4)."])]],
+                                       "attempt with this dog never reaches READY (Section 10.3)."])]],
                                  colWidths=[1.7 * inch, TEXT_W - 1.7 * inch],
                                  style=[("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]),
                            fig_caption("Failure on screen (emulator, break clip): Model A labels a standing dog sitting.",
@@ -1218,7 +1374,7 @@ def build():
               ["SequenceSession", "Time-based state machine (Section 2.3); 21 JUnit tests in SequenceSessionTest"],
               ["GeminiClient", "Both Gemini endpoints: timeouts, error classes, mock detection, label parsing"],
               ["OverlayView, Cues, FrameLog", "Box and label overlay; speech and vibration; CSV / JSON attempt logs"],
-              ["MainActivity", "Model lab: one photo through C + A on the phone, base vs tuned Gemini side by side"]]
+              ["MainActivity", "Model lab: one photo through C + A on the phone, tuned Model B next to the Gemini 3 Flash used for coaching"]]
     S.append(table(code_t, [1.7, 5.1], "Main classes (android-app/app/src/main/java/com/cs663/dogbackend/)."))
 
     # ================================================================ 9 backend
@@ -1229,7 +1385,9 @@ def build():
           ["Authentication to Gemini", "Vertex AI with Application Default Credentials of a dedicated service account "
                                        "(cs663-gemini-runtime, role aiplatform.user); no API key in the app"],
           ["Base model", "gemini-3-flash-preview via Vertex location global (it answers only there in this project)"],
-          ["Tuned model", "Vertex endpoint .../locations/us/endpoints/514008491845746688 via location us"],
+          ["Tuned model", "Model B v2: Vertex endpoint .../locations/us/endpoints/3106533764839243776 via location us "
+                          "(TUNED_ENDPOINT on revision cs663-gemini-service-00003-rms, since Nov 30; the earlier v1 endpoint "
+                          "was .../endpoints/" + B_V1_ENDPOINT_ID + ")"],
           ["Access", "--allow-unauthenticated, the group's lab choice so the app and the browser test page need no sign-in; "
                      "the Gemini credentials stay server side"],
           ["Mock mode", "MOCK_MODE=true returns stubs flagged mock:true; the app detects them and says so instead of "
@@ -1241,10 +1399,11 @@ def build():
           ["POST /api/gemini (alias /api/base-gemini)", "same", "{text}", "Coaching, Model lab"],
           ["GET /", "-", "browser test page", "manual comparison"]]
     S.append(table(ep, [1.8, 1.9, 1.9, 1.2], "Backend endpoints. Errors return HTTP 400 with {error}; a missing tuned endpoint returns 503."))
-    S.append(P("Measured from the app on the emulator (Nov 25): Model B calls 2.7-4.8 s and coaching calls 3.1-8.4 s in "
-               "the four attempts of Table " + ref("t_fullsys") + "; Model B calls 3.1-8.3 s in the separate session of "
-               "Figure " + ref("f_guicards") + ". Coaching JSON was valid in every logged attempt. In the Nov 11 offline run, 111 "
-               "tuned calls took 384.5 s (about 3.5 s each) with 0 failed calls after retries and 0 unparseable replies. "
+    S.append(P("Measured from the app on the emulator (Nov 25, " + V1_TAG + "): Model B calls 2.7-4.8 s and coaching "
+               "calls 3.1-8.4 s in the four attempts of Table " + ref("t_fullsys") + "; Model B calls 3.1-8.3 s in the "
+               "separate session of Figure " + ref("f_guicards") + ". With the v2 endpoint (emulator smoke test, Nov 30): "
+               "Model B 6.4-6.8 s per frame, coaching 3.2 s, one attempt. Coaching JSON was valid in every logged attempt. "
+               "In the Nov 11 offline run (v1 endpoint), 111 tuned calls took 384.5 s (about 3.5 s each) with 0 failed calls after retries and 0 unparseable replies. "
                "These cloud times come from the emulator and a development machine, not a phone."))
 
     # ================================================================ 10 testing
@@ -1253,17 +1412,21 @@ def build():
                "its own, the offline video pipeline (real frames → classifier → state machine), and the full app on the "
                "emulator. Table " + ref("t_testsum") + " summarises the evidence; the subsections give the system-level results."))
     tests = [["Level", "Test", "Result", "Evidence"],
-             ["Model A", "235 held-out v4 photos", f"{METRICS['test_accuracy']:.1%}, macro-F1 {MACRO_F1:.3f}", "model-a/metrics.json"],
-             ["Model B", "235 held-out v4 photos", "89.4% vs base 88.1%", "gemini-finetune/results/v4-eval-2026-11-30/"],
-             ["Model B v3", "15 held-out attempts (unseen videos)", "86.7% vs base 86.7% (tie)", "gemini-finetune/attempts-youtube/"],
+             ["Model A", "235 held-out v4 photos", f"{METRICS['test_accuracy']:.1%}, macro-F1 {MACRO_F1:.3f}"
+              + (f" (pretrained, frozen backbone: {MODEL_A_PRETRAINED['correct'] / MODEL_A_PRETRAINED['total']:.1%})"
+                 if MODEL_A_PRETRAINED else ""),
+              "model-a/metrics.json" + (", pretrained_baseline.json" if MODEL_A_PRETRAINED else "")],
+             ["Model B (v2)", "235 held-out v4 photos", "89.4% vs base 88.1%", "gemini-finetune/results/v4-eval-2026-11-30/"],
+             ["Model B v3 (whole attempts)", "15 held-out attempts (unseen videos)", "86.7% vs base 86.7% (tie)", "gemini-finetune/results/v3-attempt-eval-2026-11-30/"],
              ["Model C", "60 photos / 111 frames (YOLOv8n); 111 frames (EfficientDet)", "81.7% / 58.6%; 96%", "model-c/results.md; eval/"],
              ["State machine (Java)", "21 JUnit tests", "21/21 pass", "SequenceSessionTest (repository 1)"],
              ["State machine (Python)", "42 unit tests: original 17, the 21 Java tests ported, 4 config tests", "42/42 pass",
               "video-sequence-layer/<br/>test_state_machine.py"],
              ["Judging logic", "6 real clips with human labels", "6/6 expected verdicts (Nov 11 and app rules)", "verification_run.txt, Nov 25 JSON"],
              ["Judging logic", "6 synthetic scenarios", "6/6 under Nov 11 rules; 4/6 agree under app rules", "scenarios.json"],
-             ["Video pipeline", "6 clips, 111 frames, Model A / tuned Gemini", "5/6 / 6/6 verdicts", "results/video_evaluation.md"],
-             ["Full system", "5 replayed attempts, emulator", "4/5 expected; seq01 Stand never started", "repository 1 README §3"],
+             ["Video pipeline", "6 clips, 111 frames, Model A / tuned Gemini (v1 endpoint)", "5/6 / 6/6 verdicts", "results/video_evaluation.md"],
+             ["Full system", "5 replayed attempts, emulator, Nov 25 (Model B v1 endpoint)", "4/5 expected; seq01 Stand never started", "repository 1 README §3"],
+             ["Full system", "1 replayed attempt, emulator, Nov 30 (Model B v2)", "SUCCESS; Model B VERIFIED 2/2", "TESTING.md (repository 2)"],
              ["Latency", "4 full attempts, emulator", "on-device median 94-149 ms/frame", "repository 1 README §3"]]
     S.append(table(tests, [1.05, 2.2, 1.75, 1.8], "Testing summary.", label="t_testsum"))
     S += H("10.1", "State machine: unit tests and labels mode", 1)
@@ -1276,7 +1439,7 @@ def build():
                "<i>--rules nov11</i> the harness reproduces the stored Nov 11 verdict lines exactly."))
     S += H("10.2", "Offline video pipeline (Nov 11 run, re-judged Nov 25)", 1)
     S.append(P("<b>Nov 11 run.</b> The 111 stored clip frames went through Model A (the Keras model, locally) and through the live tuned "
-               "endpoint, and the label streams were judged by the Nov 11 state machine (smoothing 3, break confirm 1 s, "
+               "endpoint (" + V1_TAG + "), and the label streams were judged by the Nov 11 state machine (smoothing 3, break confirm 1 s, "
                "lost after 3 s, confidence 0.6). This run fed frames at t = frame index, i.e. one stored 2 fps frame per "
                "machine-second, the 1 fps rate the v1 app used; a 10 s clip therefore looked like 20 s, which makes "
                "SUCCESS easier than in real time. Both classifiers saw identical streams, so they are comparable."))
@@ -1285,7 +1448,7 @@ def build():
     acc = [["Classifier", "Attempt-level (Nov 11)", "Attempt-level (Nov 25, app rules)", "Frame-level"],
            ["Model A (Keras model, run locally on CPU)",f"{VID_A['summary']['correct_verdicts']}",
             f"{NOV25['sequences_summary']['model_a']['app_matches_expected']}/6", f"{VID_A['summary']['correct_frames']} = 73.9%"],
-           ["Tuned Gemini (live endpoint)", f"{VID_T['summary']['correct_verdicts']}",
+           ["Tuned Gemini (v1 endpoint, Job A)", f"{VID_T['summary']['correct_verdicts']}",
             f"{NOV25['sequences_summary']['tuned']['app_matches_expected']}/6", f"{VID_T['summary']['correct_frames']} = 99.1%"],
            ["Human labels (logic check)", "6/6", f"{NOV25['sequences_summary']['ground_truth']['app_matches_expected']}/6", "n/a"]]
     S.append(table(acc, [2.2, 1.4, 1.8, 1.4], "Attempt-level and frame-level accuracy on the six clips. Model A's seq06 verdict "
@@ -1300,25 +1463,13 @@ def build():
     S.append(table(seq_rows_nov25(), [0.6, 1.3, 1.2, 1.32, 1.32, 1.18],
                    "Nov 25 verdicts with the app's rules (read from video_evaluation_nov25.json). Last column: every command "
                    "judged as a hold of the manifest duration."))
-    S += H("10.3", "Synthetic scenarios under the app's rules", 1)
-    mb = NOV25["model_b_scenarios"]["summary"]
-    sj = NOV25["scenarios_json"]["summary"]
-    S.append(P(f"The scenario files were not changed. The frozen Nov 11 module still reproduces all stored verdicts "
-               f"({sj['frozen_nov11_rules_reproduce_stored']}/6 and {mb['frozen_nov11_rules_reproduce_stored']}/180). Under "
-               f"the app's rules, {sj['app_rules_agree_with_stored']}/6 of <i>scenarios.json</i> and "
-               f"{mb['app_rules_agree_with_stored']}/180 of the Model B corpus agree. Every difference is a Sit or Down row and "
-               "comes from one rule, reach-then-hold: judged with every command as a hold, agreement is 6/6 and 180/180. "
-               "In the corpus, 42 EARLY_BREAK rows become SUCCESS (the dog held at least 0.6 s and the app uses no duration "
-               "for Sit/Down), 11 UNCERTAIN rows become SUCCESS (the hold was done before the dog left or the clip ended), "
-               "and 8 UNCERTAIN rows become EARLY_BREAK (the dog never settled within 3 s). Verdict counts move from "
-               "60/80/40 to 113/46/21 (SUCCESS/EARLY_BREAK/UNCERTAIN). In <i>scenarios.json</i>, the never-sits scenario "
-               "becomes EARLY_BREAK and the down-then-leaves scenario SUCCESS. Whether to regenerate the 61 Sit/Down rows "
-               "is open (Section 11.4)."))
-    S += H("10.4", "Full system on the Android emulator", 1)
+    S += H("10.3", "Full system on the Android emulator", 1)
     S.append(P("All three models, the live backend and the real UI, on the Android emulator (Apple-silicon Mac, Pixel 10 Pro "
                "system image, arm64, Android 37, 16 KB pages), with the debug replay mode feeding the project frames at "
-               "their stored 2 fps. Timing rules run on clip time, so emulator slowness does not change a verdict."))
-    fs = [["Clip", "Command", "Verdict", "Timing", "Model B check", "On-device ms/frame, median / p90 (emulator)"],
+               "their stored 2 fps. Timing rules run on clip time, so emulator slowness does not change a verdict. The five "
+               "Nov 25 attempts below used the " + V1_TAG + ". With the deployed v2 endpoint, one Nov 30 smoke test "
+               "of the main build (seq05, Stay lying 5 s) gave SUCCESS, held 5.0 s, Model B VERIFIED 2/2."))
+    fs = [["Clip", "Command", "Verdict", "Timing", "Model B check (v1 endpoint)", "On-device ms/frame, median / p90 (emulator)"],
           ["seq02 (lying, holds)", "Stay: lying down 5 s", "<b>SUCCESS</b>", "reached 0.5 s, held 5.0 s", "VERIFIED 2/2", "94 / 166"],
           ["seq05 (lying, panting)", "Stay: lying down 5 s", "<b>SUCCESS</b>", "reached 0.5 s, held 5.0 s", "VERIFIED 2/2", "114 / 128"],
           ["seq03 (walking)", "Walk 5 s", "<b>SUCCESS</b>", "held 6.5 s", "VERIFIED 2/2", "102 / 138"],
@@ -1327,23 +1478,25 @@ def build():
           ["seq01 (standing)", "Stand", "<b>never started</b>", "READY never opened", "-", "-"]]
     S.append(table(fs, [1.6, 1.0, 1.0, 1.1, 0.85, 1.25], label="t_fullsys", caption=
                    "Full-system replay, one attempt per row, Nov 25 (repository 1 README §3; TESTING.md TC-11 to TC-15). "
-                   "The splice joins frames of two real clips and is not a real break."))
-    S += H("10.5", "Response time", 1)
+                   "Model B is the " + V1_TAG + ". The splice joins frames of two real clips and is not a real break."))
+    S += H("10.4", "Response time", 1)
     lat = [["Measurement", "Value", "Where"],
            ["On-device time per frame (Model C + Model A + crop)", "median 94, 102, 114, 149 ms; p90 128-335 ms (4 attempts)",
             "<b>Android emulator only</b>"],
            ["Analysed frame rate, replay", "2 fps (the clips' stored rate)", "<b>Android emulator only</b>"],
            ["Analysed frame rate, live emulator camera", "about 1.1-1.6 fps (emulator CPU load)", "<b>Android emulator only</b>"],
-           ["Model B check, per call", "2.7-4.8 s in the 4 attempts of Table " + ref("t_fullsys") + "; 3.1-8.3 s in "
-            "the Figure " + ref("f_guicards") + " session (after the verdict)", "emulator → Cloud Run"],
-           ["Coaching, per call", "3.1-8.4 s (after the verdict)", "emulator → Cloud Run"],
-           ["v1 design for comparison: tuned Gemini per frame", "about 3.5 s per frame (111 calls in 384.5 s)",
+           ["Model B check, per call (v1 endpoint, Nov 25)", "2.7-4.8 s in the 4 attempts of Table " + ref("t_fullsys") +
+            "; 3.1-8.3 s in the Figure " + ref("f_guicards") + " session (after the verdict)", "emulator → Cloud Run"],
+           ["Model B check, per call (v2 endpoint, Nov 30)", "6.4-6.8 s in 1 attempt (after the verdict)",
+            "emulator → Cloud Run"],
+           ["Coaching, per call", "3.1-8.4 s on Nov 25; 3.2 s on Nov 30 (after the verdict)", "emulator → Cloud Run"],
+           ["v1 design for comparison: tuned Gemini (v1 endpoint) per frame", "about 3.5 s per frame (111 calls in 384.5 s)",
             "development machine → Cloud Run, Nov 11"]]
     S.append(table(lat, [2.4, 2.8, 1.6], "Response times. Per-frame on-device model time (C + A + crop) was under 300 ms "
                                          "(median 94-149 ms) on the Android emulator in 2 fps replay. The proposal's 5 fps "
                                          "rate and the live-loop latency have not been measured; the emulator's live camera "
                                          "reached only 1.1-1.6 fps, and no physical phone has been measured."))
-    S += H("10.6", "Test cases", 1)
+    S += H("10.5", "Test cases", 1)
     tc = [["#", "Case", "Expected", "Actual"],
           ["TC-01", "Model A, sitting photo", "sitting", "sitting 0.999"],
           ["TC-02", "Model A, lying down photo", "lying down", "lying down 1.000"],
@@ -1354,11 +1507,11 @@ def build():
           ["TC-07", "YOLOv8n on 60 test photos", "dog found in most", "49/60 = 81.7%"],
           ["TC-08", "YOLOv8n, lying dog seen from above (seq02)", "dog found", "<b>3/20 frames (miss)</b>"],
           ["TC-09", "Labels mode, seq02 lying 10 s vs 8 s target (Nov 11 rules)", "SUCCESS", "SUCCESS, held 8 s"],
-          ["TC-10", "Live tuned endpoint, seq06 (3.6 s) vs 8 s target", "UNCERTAIN", "UNCERTAIN, clip ended"],
-          ["TC-11", "Emulator, Stay lying 5 s, seq02", "SUCCESS", "SUCCESS, VERIFIED 2/2"],
-          ["TC-12", "Emulator, Stay lying 5 s, seq05", "SUCCESS", "SUCCESS, VERIFIED 2/2"],
-          ["TC-13", "Emulator, Walk 5 s, seq03", "SUCCESS", "SUCCESS, VERIFIED 2/2"],
-          ["TC-14", "Emulator, constructed break (seq05 → seq01)", "EARLY_BREAK", "EARLY_BREAK at 1.5 s, VERIFIED 3/3"],
+          ["TC-10", "Live tuned endpoint (v1), seq06 (3.6 s) vs 8 s target", "UNCERTAIN", "UNCERTAIN, clip ended"],
+          ["TC-11", "Emulator, Stay lying 5 s, seq02", "SUCCESS", "SUCCESS, VERIFIED 2/2 (v1 endpoint)"],
+          ["TC-12", "Emulator, Stay lying 5 s, seq05", "SUCCESS", "SUCCESS, VERIFIED 2/2 (v1 endpoint)"],
+          ["TC-13", "Emulator, Walk 5 s, seq03", "SUCCESS", "SUCCESS, VERIFIED 2/2 (v1 endpoint)"],
+          ["TC-14", "Emulator, constructed break (seq05 → seq01)", "EARLY_BREAK", "EARLY_BREAK at 1.5 s, VERIFIED 3/3 (v1 endpoint)"],
           ["TC-15", "Emulator, Stand, seq01", "READY opens", "<b>never opened (miss)</b>"],
           ["TC-16", "EfficientDet accept rule, seq01", "dog found in most", "15% → 95% of frames"]]
     S.append(table(tc, [0.55, 2.9, 1.25, 2.1], "Unique test cases (TESTING.md, repository 2). TC-11 to TC-15 ran on the Android "
@@ -1370,12 +1523,15 @@ def build():
     S += bullets([
         "<b>The integrated system works end to end</b> on the emulator: camera frames (replayed) → Model C → Model A → "
         "state machine → verdict, then Model B's check and base Gemini's coaching, in 4 of 5 attempts with the expected "
-        "verdict, and Model B supported all 4 verdicts.",
+        "verdict, and Model B supported all 4 verdicts (Nov 25, " + V1_TAG + "). The deployed v2 endpoint verified "
+        "its one Nov 30 smoke-test attempt (VERIFIED 2/2).",
         "<b>Per-frame inference moved onto the phone.</b> v1 sent every frame to the cloud (about 3.5 s each, 1 fps); "
         "the current app runs Models C and A on the device at a median of 94-149 ms per frame <b>on the emulator</b>, "
         "which let the timing rules follow the proposal (0.6 s holds, 3 s response window).",
-        "<b>The fine-tuned Gemini beat its base</b> on held-out photos (89.4% vs 88.1% on 235 v4 photos), with the gain in sitting and walking.",
-        "<b>The multimodal attempt tune was run and tied its base:</b> v3, tuned on 88 whole attempts, scored 13/15 = 86.7% "
+        "<b>The fine-tuned Gemini scored 3 photos more than its base</b> (210/235 = 89.4% vs 207/235 = 88.1% on held-out "
+        "v4 photos). The gain is mostly output format: the tuned model gave fewer non-answers (2 vs 8) but slightly "
+        "more wrong labels (23 vs 20), so tuning taught the answer format more than it improved recognition.",
+        "<b>The multimodal attempt tune was run and tied its base:</b> v3, tuned on 62 whole attempts (from an 88-attempt YouTube set split by video), scored 13/15 = 86.7% "
         "on 15 held-out attempts from unseen videos, the same as base Gemini. It is not in the app, which still runs the v2 single-image model.",
         "<b>The state machine refuses to guess:</b> when Model A never sees the target, the result is UNCERTAIN, not a "
         "false success or a false break.",
@@ -1398,10 +1554,11 @@ def build():
         "against its virtual scene with no dog.",
         "<b>Model A reads some standing dogs as sitting</b> (91-99% on the Africanis clip in the app), so a Stand attempt with "
         f"that dog cannot start. Its macro-F1 ({MACRO_F1:.3f}) misses the proposal's 0.80.",
-        "<b>The app's Model B is single-image v4 tuning</b> (626 train images, 1 epoch). The proposal's multimodal attempt "
-        "tuning was run separately as v3 on Nov 30 and tied its base (13/15 each), so it is not in the app, and 15 attempts "
-        "is too few to call a winner.",
-        "<b>Open data only:</b> stock images and clips, not the group's dogs; split by source, not verified dog identity. "
+        "<b>The app's Model B is a single-image tune.</b> It is a multimodal (image + text) supervised fine-tune of gemini-3.5-flash on "
+        "626 v4 images (1 epoch), not the attempt-level tune of the proposal, because only 6 licensed clips exist. The "
+        "attempt-level tune was run separately as v3 on Nov 30 (62 YouTube training attempts) and tied its base (13/15 each), so it "
+        "is not in the app, and 15 attempts is too few to call a winner.",
+        "<b>Open data only:</b> stock images and clips (and, for the v3 tune only, public YouTube clips), not the group's dogs; split by source, not verified dog identity. "
         "The six clips share source videos with the training data, so clip results are not held out.",
         "<b>Four classes, no Jump;</b> \"Undefined\" is the confidence gate, not a class.",
         "<b>EARLY_BREAK has only been shown on a constructed splice</b> and on synthetic scenarios and unit tests: no licensed "
@@ -1409,29 +1566,6 @@ def build():
         "<b>Model C may accept a cat or other pet</b> as the dog because of the widened rule.",
         "<b>Debug build only</b>, not signed for release; the cloud steps need internet.",
     ])
-    S += H("11.4", "Deviations from the proposal", 1)
-    dev = [["Proposal (updated Oct 26)", "Built", "Reason"],
-           ["Flutter app", "Native Android (Java, CameraX)", "Group decision Nov 11; the course lab app was Android"],
-           ["Model C: YOLOv8 on the phone, crops to Model A", "EfficientDet-Lite0 on the phone as a gate; YOLOv8n evaluated offline",
-            "MediaPipe ships EfficientDet for Android; Model A scored higher on whole frames (75.3% vs 68.5%)"],
-           ["Model A: 5 classes incl. Jump, Undefined", "4 classes; Undefined = softmax < 0.65", "No Jump images found"],
-           ["Model B tuned on multimodal attempts", "Single-image v4 tuning in the app; attempt-format tune done separately as v3 (88 attempts, job Nov 30), tied its base 13/15",
-            "v3 takes whole attempts, the app sends single frames, and a tie is no reason to swap the live model"],
-           ["Gemini only after the attempt", "Yes, plus an optional READY tie-break call", "Model A can be unsure at the start"],
-           ["~2,000 images, half group-collected, split by dog", "1,000 open-data images, split by source", "No group-collected dogs"],
-           ["Model A macro-F1 ≥ 0.80", f"{MACRO_F1:.3f}", "Missed; reported as measured"],
-           ["Temporal macro-F1 ≥ 0.85, false-break rate < 5%", "Attempt-level verdict counts instead", "No genuine break in the real clips"],
-           ["Median loop < 300 ms at 5 fps", "Per-frame model time (C + A + crop) 94-149 ms median, emulator, 2 fps "
-            "replay", "5 fps and the live loop not measured (emulator live camera 1.1-1.6 fps); no phone yet"],
-           ["Gemini valid JSON ≥ 95%", "valid in every emulator attempt logged (the 4 of Table " + ref("t_fullsys") +
-            " and the 2 of Figure " + ref("f_guicards") + ")", "Too few attempts to state a rate"]]
-    S.append(table(dev, [2.1, 2.4, 2.3], "Proposal vs built (JOURNEY.md and METHODOLOGY.md §9, repository 2)."))
-    S.append(P("<b>Open decisions:</b> whether to regenerate the 61 Sit/Down rows of the scenario corpus with the reach-then-hold "
-               "rule (or recast them as Stay holds, which agree 180/180). Model B was retrained on v4 on Nov 29 "
-               "(job 2177832170381377536). With the "
-               "app's rules as default, <i>sequence_evaluate.py --scenarios</i> now exits with status 1 because two stored "
-               "scenario verdicts differ (Section 10.3)."))
-
     # ================================================================ 12 reproduce
     S += H("12", "Instructions for Reproducing the System")
     S.append(P("Clone both repositories side by side (the app's evaluation scripts read the vision repository at "
@@ -1442,13 +1576,27 @@ def build():
                "<i>provenance.json</i>, and the JSONL splits). <i>assemble_v3.py</i> and <i>assemble_v4.py</i> are the "
                "scripts that built them; they re-split from the staging folders and overwrite their outputs, so they are "
                "not needed to reproduce the results."))
+    S.append(P("Model B (v2) is reproduced from dataset v4. <i>real-jsonl-v4/</i> holds the 626 / 139 / 235 records "
+               "with the placeholder bucket gs://YOUR_BUCKET; put your bucket name in before uploading "
+               "(<i>real-jsonl-v4-ready/</i> has the group's own bucket). The evaluation script has the project ID "
+               f"cs663-dog-training written in. The command that created tuning job {B_V2_JOB} is not stored in either "
+               "repository; its exact settings are in that job's Vertex AI record (values in Section 6)."))
     S += code("cd cs663-project-2-vision/gemini-finetune\n"
-              "bash upload_to_gcs.sh YOUR_BUCKET real-data-v3 real-jsonl-v3   # images + JSONL to Cloud Storage\n"
-              "#   then create the supervised tuning job in Vertex AI (base gemini-3.5-flash, 1 epoch, LR x1.0, adapter 4)\n"
-              "python3 test_tuned_model.py          # fill PROJECT_ID / TUNED_MODEL first; writes predictions.jsonl\n"
-              "python3 evaluate.py --predictions predictions.jsonl   # tuned vs base, per class, confusion matrix\n"
+              "BUCKET=your-bucket\n"
+              "mkdir -p jsonl-mine && for f in train validation test; do\n"
+              "  sed \"s#gs://YOUR_BUCKET/#gs://$BUCKET/#\" real-jsonl-v4/$f.jsonl > jsonl-mine/$f.jsonl; done\n"
+              "bash upload_to_gcs.sh $BUCKET real-data-v4 jsonl-mine     # images + JSONL to Cloud Storage\n"
+              "#   then create the supervised tuning job in Vertex AI: base gemini-3.5-flash, training\n"
+              "#   gs://$BUCKET/datasets/train.jsonl, validation gs://$BUCKET/datasets/validation.jsonl,\n"
+              "#   1 epoch, learning-rate multiplier 1.0, adapter size 4; note the tuned model's endpoint\n"
+              "E=results/cloud-shell-export-2026-11-26/tuned_eval_us.py   # args: model, test JSONL, output file\n"
+              "python3 $E projects/PROJECT_NUMBER/locations/us/endpoints/ENDPOINT_ID \\\n"
+              "    jsonl-mine/test.jsonl v4_tuned_eval_us.json\n"
+              "python3 $E gemini-3.5-flash jsonl-mine/test.jsonl v4_base_eval_us.json\n"
+              "#   each prints a metrics block like results/v4-eval-2026-11-30/v4_*_eval_summary.json\n"
               "\n"
               "cd ../model-a && python train_model_a.py       # TensorFlow; ~7 min CPU; writes every model-a/ file\n"
+              "python eval_pretrained_baseline.py              # phase 1 alone, scored on test -> pretrained_baseline.*\n"
               "cd ../model-c && python detect_dogs.py --set frames111=../video-sequence-layer/video-sequences \\\n"
               "    --set v4test60=sample-v4-test60 --out outputs --weights yolov8n.pt")
     S += H("12.2", "State machine and video evaluation (repository 2, standard library only unless noted)", 1)
@@ -1490,8 +1638,8 @@ def build():
     S.append(P("Planned content (repository 1 README, Section 5): the app on a physical phone with a real dog that the models "
                "have not seen, using the live camera: a Stay SUCCESS, a broken Stay (EARLY_BREAK with its time), the Model B "
                "check on the result card, the coaching tip, one failure case (dog partly out of frame → UNCERTAIN), and the "
-               "Model lab comparing base and fine-tuned Gemini on one photo. It will also be the first physical-phone "
-               "measurement of frame rate and latency, which this report could only give for the emulator."))
+               "Model lab with tuned Model B next to the Gemini 3 Flash used for coaching, on one photo. It will also give the "
+               "first physical-phone frame rate and latency; this report has only emulator numbers."))
     return S
 
 

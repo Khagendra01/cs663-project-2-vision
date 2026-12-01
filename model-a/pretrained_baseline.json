@@ -1,0 +1,218 @@
+{
+ "what": "Model A pre-trained baseline: ImageNet MobileNetV3Small backbone frozen, only the new 4-class head trained (phase 1 of train_model_a.py, re-run on its own)",
+ "recipe": {
+  "seed": 42,
+  "img_size": 224,
+  "batch": 32,
+  "dropout": 0.3,
+  "lr": 0.001,
+  "max_epochs": 20,
+  "early_stopping": "val_accuracy, patience 4, restore best weights",
+  "augmentation": "flip, rotation 0.08, zoom 0.10, brightness 0.15",
+  "trainable_params": 2308,
+  "split": "real-data-v4/provenance.json (train 626 / validation 139 / test 235)"
+ },
+ "environment": {
+  "python": "3.12.16",
+  "tensorflow": "2.19.0",
+  "keras": "3.15.1",
+  "machine": "Darwin arm64, CPU",
+  "runtime_s": 30
+ },
+ "pretrained_phase1_rerun": {
+  "epochs_run": 15,
+  "val_accuracy_per_epoch": [
+   0.5108,
+   0.5827,
+   0.6619,
+   0.705,
+   0.6906,
+   0.6978,
+   0.6978,
+   0.7266,
+   0.7122,
+   0.705,
+   0.741,
+   0.7194,
+   0.7266,
+   0.7194,
+   0.7338
+  ],
+  "best_epoch": 11,
+  "val_accuracy_best_epoch": 0.741,
+  "val_accuracy_last_epoch": 0.7338,
+  "val_accuracy_evaluated": 0.741,
+  "matches_original_phase1_log_4dp": true,
+  "max_abs_diff_vs_original_history": {
+   "accuracy": 0.0,
+   "loss": 0.0,
+   "val_accuracy": 0.0,
+   "val_loss": 0.0
+  },
+  "test": {
+   "accuracy": 0.6766,
+   "correct": 159,
+   "total": 235,
+   "macro_f1": 0.6714,
+   "per_class": {
+    "sitting": {
+     "precision": 0.5769,
+     "recall": 0.7258,
+     "f1": 0.6429,
+     "correct": 45,
+     "support": 62
+    },
+    "standing": {
+     "precision": 0.58,
+     "recall": 0.5918,
+     "f1": 0.5859,
+     "correct": 29,
+     "support": 49
+    },
+    "lying_down": {
+     "precision": 0.7727,
+     "recall": 0.8226,
+     "f1": 0.7969,
+     "correct": 51,
+     "support": 62
+    },
+    "walking": {
+     "precision": 0.8293,
+     "recall": 0.5484,
+     "f1": 0.6602,
+     "correct": 34,
+     "support": 62
+    }
+   },
+   "confusion_matrix": {
+    "labels": [
+     "sitting",
+     "standing",
+     "lying_down",
+     "walking"
+    ],
+    "rows_true_cols_pred": [
+     [
+      45,
+      6,
+      8,
+      3
+     ],
+     [
+      15,
+      29,
+      3,
+      2
+     ],
+     [
+      6,
+      3,
+      51,
+      2
+     ],
+     [
+      12,
+      12,
+      4,
+      34
+     ]
+    ]
+   }
+  }
+ },
+ "original_phase1": {
+  "epochs_run": 15,
+  "val_accuracy_last_epoch": 0.7338,
+  "best_epoch": 11,
+  "val_accuracy_best_epoch": 0.741,
+  "test_accuracy": null,
+  "note": "The original run did not evaluate the test set after phase 1. Early stopping restored the best epoch's weights before phase 2 started."
+ },
+ "fine_tuned": {
+  "accuracy": 0.7489,
+  "correct": 176,
+  "total": 235,
+  "macro_f1": 0.7438,
+  "per_class": {
+   "sitting": {
+    "precision": 0.6429,
+    "recall": 0.871,
+    "f1": 0.7397,
+    "correct": 54,
+    "support": 62
+   },
+   "standing": {
+    "precision": 0.7209,
+    "recall": 0.6327,
+    "f1": 0.6739,
+    "correct": 31,
+    "support": 49
+   },
+   "lying_down": {
+    "precision": 0.8667,
+    "recall": 0.8387,
+    "f1": 0.8525,
+    "correct": 52,
+    "support": 62
+   },
+   "walking": {
+    "precision": 0.8125,
+    "recall": 0.629,
+    "f1": 0.7091,
+    "correct": 39,
+    "support": 62
+   }
+  },
+  "confusion_matrix": {
+   "labels": [
+    "sitting",
+    "standing",
+    "lying_down",
+    "walking"
+   ],
+   "rows_true_cols_pred": [
+    [
+     54,
+     2,
+     4,
+     2
+    ],
+    [
+     11,
+     31,
+     2,
+     5
+    ],
+    [
+     7,
+     1,
+     52,
+     2
+    ],
+    [
+     12,
+     9,
+     2,
+     39
+    ]
+   ]
+  },
+  "val_accuracy": 0.777,
+  "source": "test_predictions.json (matches metrics.json)"
+ },
+ "majority_class_floor": {
+  "test_class_counts": {
+   "sitting": 62,
+   "standing": 49,
+   "lying_down": 62,
+   "walking": 62
+  },
+  "largest_test_class": "sitting",
+  "largest_test_class_note": "sitting, lying_down and walking tie at 62; any of them gives the same floor",
+  "accuracy_always_largest_test_class": 0.2638,
+  "correct": 62,
+  "total": 235,
+  "train_majority_class": "standing",
+  "accuracy_always_train_majority_class": 0.2085
+ }
+}

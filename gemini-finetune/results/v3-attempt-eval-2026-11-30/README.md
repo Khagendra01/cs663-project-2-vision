@@ -4,7 +4,7 @@ Multimodal fine-tune (job 4661016509550690304, `dog-training-gemini-v3`,
 base gemini-3.5-flash, 1 epoch, adapter size 4, LR multiplier 1.0),
 trained on 62 attempts from `gemini-finetune/attempts-youtube/datasets/train.jsonl`.
 Evaluated on the 15 held-out attempts in `attempts-test.jsonl`
-(from videos unseen in training; labeled 10 SUCCESS / 5 EARLY_BREAK /
+(from videos unseen in training; labeled 9 SUCCESS / 6 EARLY_BREAK /
 0 UNCERTAIN). Each attempt sent its full frames (7-15) plus prompt to
 the model; the verdict was pulled from the reply and compared with the
 labeled verdict. Client location `us`; v3 called through its endpoint
@@ -23,7 +23,7 @@ down06_attempt06. Both were wrong on down06_attempt06. v3 fixed the
 base's down06_attempt03 error; base got down06_attempt05 right.
 No errors, no retries needed; every attempt returned a verdict.
 
-Per class, both models: SUCCESS 10/10, EARLY_BREAK 3/5, UNCERTAIN 0/0
+Per class, both models: SUCCESS 9/9, EARLY_BREAK 4/6, UNCERTAIN 0/0
 (none in the test split). 15 attempts is small: one attempt either way
 is noise, so this is not a win for either model. The value is that the
 multimodal fine-tune now exists and was measured on real held-out
