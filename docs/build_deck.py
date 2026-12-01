@@ -539,7 +539,7 @@ SLIDES = [
           "mostly fewer non-answers"],
          ["Model B v3, whole attempts", "15 held-out attempts", "13/15 vs base 13/15 (tie)"],
          ["Model B v3 review, live backend (Dec 1)", "held-out attempts, /api/attempt-review",
-          "Stay attempt reviewed correctly: SUCCESS, 9 frames, 10.5 s"],
+          "Stay + Down attempts reviewed correctly (9-10 frames, 5-6 s)"],
          ["Model C (EfficientDet-Lite0), offline", "same 235 images", "dog found in 223 of 235"],
          ["Full app, emulator replay, Nov 25 (earlier v1 Model B)", "5 attempts on project clips (1 spliced)",
           "4 of 5 expected verdicts; Nov 30 re-run with v2: SUCCESS"],
