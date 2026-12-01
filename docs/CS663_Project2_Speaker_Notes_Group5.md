@@ -1,6 +1,6 @@
 # Speaker notes: CS663 Project 2 final presentation, Group 5
 
-The slot is 10 minutes including questions. The script is 964 words, about 7 min 25 s read at 130 words a minute. The slide budgets add up to 7 min 40 s to allow for a slower pace and slide changes, which still leaves about 2 min 20 s for questions. Rehearse once with a timer.
+The slot is 10 minutes including questions. The script is 1013 words, about 7 min 48 s read at 130 words a minute. The slide budgets add up to 7 min 40 s to allow for a slower pace and slide changes, which still leaves about 2 min 20 s for questions. Rehearse once with a timer.
 
 **Who speaks:** Khagendra opens and carries the main talk (slides 1, 3-5, 7 first half, 8, and the closing line). Arnav takes the problem setup (slide 2), the app (slide 6), the whole-system half of slide 7, and his own line on slide 9. Handoff cues are marked in brackets.
 
@@ -14,11 +14,11 @@ The slot is 10 minutes including questions. The script is 964 words, about 7 min
 
 **Arnav:** When training a dog, the hard part is catching exactly when it breaks a sit, down or stay. We miss that moment, so the reward comes late. One photo can't show if the dog held the command. We need to watch the whole attempt. Our users are dog owners and amateur trainers. They prop the phone up facing the dog, pick a command, wait for READY, then tap START. The phone speaks and vibrates the result, so they can keep their eyes on the dog.
 
-## 3. Fast phone judgment + video-attempt review  (0:55, about 75 s, 156 words)
+## 3. Fast phone judgment + video-attempt review  (0:55, about 75 s, 205 words)
 
 *[hand to Khagendra]*
 
-**Khagendra:** First, a dog stands in front of the phone. Model C finds the dog and draws a box around it. Then Model A reads the dog's posture from the whole picture. We tried using just the picture inside the box. That worked worse. The READY gate makes the app wait for the dog's starting pose before START works. Once the attempt starts, timing rules watch the posture over time. They give a verdict. That's the app's final answer: SUCCESS, EARLY_BREAK, or UNCERTAIN. The phone says it right away. After that, frames from the attempt go to the cloud. These are individual pictures from the video. Our video-trained Gemini v3 reviews the whole attempt. It gives its own judgment and a coaching note. Both appear on the result card. The review can disagree with the phone. But it cannot change the phone's verdict. The older photo-trained v2 still checks single frames and can help the READY gate.
+**Khagendra:** First, a dog stands in front of the phone. Model C finds the dog and draws a box around it. C's job is not to help A read the posture. Its job is to say: yes, there is a dog here, so the posture reading counts. Without C, the app would read postures from an empty room. The box also shows the user that the app sees the dog. Then Model A reads the dog's posture from the whole picture. We tried using just the picture inside the box. That worked worse. The READY gate makes the app wait for the dog's starting pose before START works. Once the attempt starts, timing rules watch the posture over time. They give a verdict. That's the app's final answer: SUCCESS, EARLY_BREAK, or UNCERTAIN. The phone says it right away. After that, frames from the attempt go to the cloud. These are individual pictures from the video. Our video-trained Gemini v3 reviews the whole attempt. It gives its own judgment and a coaching note. Both appear on the result card. The review can disagree with the phone. But it cannot change the phone's verdict. The older photo-trained v2 still checks single frames and can help the READY gate.
 
 ## 4. Different models, different jobs  (2:10, about 60 s, 132 words)
 
