@@ -450,7 +450,7 @@ SLIDES = [
           "posture", "State machine (analysis capped at about 5 fps)"],
          ["Model B: gemini-3.5-flash", "Cloud", "Supervised fine-tuning on Vertex AI (v2)", "Dog crop and prompt "
           "to one posture word", "Checks the verdict on the result card"],
-         ["Model B v3: gemini-3.5-flash", "Cloud, offline", "Fine-tuned on 88 curated video attempts",
+         ["Model B v3: gemini-3.5-flash", "Cloud, offline", "88-attempt dataset; fine-tuned on 62",
           "Attempt frames to verdict", "13/15 tie; live keeps v2"],
          ["Base Gemini: gemini-3-flash-preview", "Cloud", "Pretrained", "Verdict facts and a frame to a "
           "coaching tip", "Result card"],
@@ -466,14 +466,14 @@ SLIDES = [
     {"kind": "columns", "section": (4, "Data and training"), "title": "Data and training", "time": 50,
      "cols": [
          ("Datasets", [
-             "Dataset v4 (photos): 1,000 licensed Wikimedia Commons images, 250 per class: sitting, standing, "
+             "Dataset v4 (images): 1,000 licensed Wikimedia Commons images, 250 per class: sitting, standing, "
              "lying down, walking.",
              "Split by uploader: train 626 / validation 139 / test 235, shared by Models A and B.",
              "Attempt dataset (video), curated by us: 88 whole attempts cut from 22 YouTube videos, 1,079 frames, "
              "every frame hand-labeled with its posture and each attempt with its verdict.",
              "Split by source video: train 62 / validation 11 / test 15. Verdicts: 50 SUCCESS, 29 EARLY_BREAK, "
              "9 UNCERTAIN.",
-             "Limits: photo dogs are stock, not ours, and 4 cropped copies cross the photo splits. The video is "
+             "Limits: the v4 dogs are stock, not ours, and 4 cropped copies cross the splits. The video is "
              "public YouTube, so only its labels are in the repo.",
          ]),
          ("Training", [
@@ -485,7 +485,7 @@ SLIDES = [
              "at 13/15 on held-out attempts, so the app keeps v2.",
          ]),
      ],
-     "say": "We built two datasets. Dataset v4 is a thousand licensed Wikimedia photos, 250 per posture, split by "
+     "say": "We built two datasets. Dataset v4 is a thousand licensed Wikimedia images, 250 per posture, split by "
             "uploader so one photographer's dogs stay in one split. Models A and B learn from the same split, so "
             "their test scores are comparable. The second dataset is video: 88 whole attempts we cut from 22 "
             "YouTube videos and labeled frame by frame, split by source video. Model A trained in two phases: "
@@ -518,18 +518,18 @@ SLIDES = [
      "size": 16, "pad": 7,
      "headers": ["What we tested", "Test set", "Result"], "colw": [246, 150, 276], "bold_first": False,
      "rows": [
-         ["Model A (MobileNetV3Small)", "235 held-out photos", "74.9% (176/235); pretrained 67.7%"],
-         ["Model B tuned v2 vs base gemini-3.5-flash", "same 235 photos", "89.4% (210/235) vs 88.1% (207/235); "
+         ["Model A (MobileNetV3Small)", "235 held-out images", "74.9% (176/235); pretrained 67.7%"],
+         ["Model B tuned v2 vs base gemini-3.5-flash", "same 235 images", "89.4% (210/235) vs 88.1% (207/235); "
           "mostly fewer non-answers"],
          ["Model B v3, whole attempts", "15 held-out attempts", "13/15 vs base 13/15 (tie)"],
-         ["Model C (EfficientDet-Lite0), offline", "same 235 photos", "dog found in 223 of 235"],
+         ["Model C (EfficientDet-Lite0), offline", "same 235 images", "dog found in 223 of 235"],
          ["Full app, emulator replay, Nov 25 (earlier v1 Model B)", "5 attempts on project clips (1 spliced)",
           "4 of 5 expected verdicts; Nov 30 re-run with v2: SUCCESS"],
          ["Per-frame time, Models C + A (emulator)", "4 full attempts", "median 94-149 ms"],
      ],
      "note": "Every on-device number is from the Android emulator; no physical phone has been measured yet. The "
              "replay clips are not held out.",
-     "say": "We tested each model on held-out photos first, then the whole app. On the 235 test photos Model A "
+     "say": "We tested each model on held-out images first, then the whole app. On the 235 test images Model A "
             "got 74.9 percent, and Model B 89.4 percent against 88.1 for its base, a gain of three photos that "
             "comes mostly from fewer non-answers. For the whole system we replayed our project clips, which are "
             "not held out, through the app on the Android emulator with the earlier Model B, and four of five "
@@ -542,9 +542,9 @@ SLIDES = [
      "time": 45,
      "cols": [
          ("Failures", [
-             "Model A reads some standing dogs as sitting (11 of 49 test photos); in the emulator the Stand "
+             "Model A reads some standing dogs as sitting (11 of 49 test images); in the emulator the Stand "
              "clip's dog read as sitting, so READY never opened.",
-             "Model B (v2) gets only 38 of 62 walking test photos right; 20 of the misses read as standing.",
+             "Model B (v2) gets only 38 of 62 walking test images right; 20 of the misses read as standing.",
              "Stock photos only, and no physical-phone test yet.",
          ]),
          ("Lessons", [
@@ -555,7 +555,7 @@ SLIDES = [
              "Next: our own video dataset and phone tests with real dogs.",
          ]),
      ],
-     "say": "Model A reads some standing dogs as sitting, 11 of 49 test photos, and in the emulator the Stand "
+     "say": "Model A reads some standing dogs as sitting, 11 of 49 test images, and in the emulator the Stand "
             "clip's dog was read as sitting, so the attempt never started. Model B gets only 38 of 62 walking "
             "photos right; most misses are read as standing. Our data is stock photos, not our own "
             "dogs. The lessons: judge the whole attempt, not one photo; keep the verdict on the phone and let the "

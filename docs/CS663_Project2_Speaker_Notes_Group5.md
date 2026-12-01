@@ -22,7 +22,7 @@ Model C, a pretrained detector, answers is there a dog and where; no frame is ju
 
 ## 5. Data and training  (2:45, about 50 s, 121 words)
 
-We built two datasets. Dataset v4 is a thousand licensed Wikimedia photos, 250 per posture, split by uploader so one photographer's dogs stay in one split. Models A and B learn from the same split, so their test scores are comparable. The second dataset is video: 88 whole attempts we cut from 22 YouTube videos and labeled frame by frame, split by source video. Model A trained in two phases: first a new head on a frozen backbone, then the top 30 layers. Model B v2 is one epoch of supervised tuning on the training photos. Model B v3 trained on the video attempts; it tied its base at 13 of 15 held-out attempts, so the app keeps the single-image version.
+We built two datasets. Dataset v4 is a thousand licensed Wikimedia images, 250 per posture, split by uploader so one photographer's dogs stay in one split. Models A and B learn from the same split, so their test scores are comparable. The second dataset is video: 88 whole attempts we cut from 22 YouTube videos and labeled frame by frame, split by source video. Model A trained in two phases: first a new head on a frozen backbone, then the top 30 layers. Model B v2 is one epoch of supervised tuning on the training photos. Model B v3 trained on the video attempts; it tied its base at 13 of 15 held-out attempts, so the app keeps the single-image version.
 
 ## 6. Mobile application  (3:35, about 45 s, 76 words)
 
@@ -30,11 +30,11 @@ One screen shows the live preview with the dog's box and posture, the command pi
 
 ## 7. Evaluation and results  (4:20, about 55 s, 110 words)
 
-We tested each model on held-out photos first, then the whole app. On the 235 test photos Model A got 74.9 percent, and Model B 89.4 percent against 88.1 for its base, a gain of three photos that comes mostly from fewer non-answers. For the whole system we replayed our project clips, which are not held out, through the app on the Android emulator with the earlier Model B, and four of five attempts gave the expected verdict; a re-run with the current model also gave SUCCESS. Models C and A take about 94 to 149 milliseconds per frame on the emulator. We have not measured a physical phone yet.
+We tested each model on held-out images first, then the whole app. On the 235 test images Model A got 74.9 percent, and Model B 89.4 percent against 88.1 for its base, a gain of three photos that comes mostly from fewer non-answers. For the whole system we replayed our project clips, which are not held out, through the app on the Android emulator with the earlier Model B, and four of five attempts gave the expected verdict; a re-run with the current model also gave SUCCESS. Models C and A take about 94 to 149 milliseconds per frame on the emulator. We have not measured a physical phone yet.
 
 ## 8. Failures and lessons learned  (5:15, about 45 s, 108 words)
 
-Model A reads some standing dogs as sitting, 11 of 49 test photos, and in the emulator the Stand clip's dog was read as sitting, so the attempt never started. Model B gets only 38 of 62 walking photos right; most misses are read as standing. Our data is stock photos, not our own dogs. The lessons: judge the whole attempt, not one photo; keep the verdict on the phone and let the cloud only annotate it; and measure before choosing, since the whole frame beat the detector crop for Model A. Next we would build our own video dataset and test on a phone with real dogs.
+Model A reads some standing dogs as sitting, 11 of 49 test images, and in the emulator the Stand clip's dog was read as sitting, so the attempt never started. Model B gets only 38 of 62 walking photos right; most misses are read as standing. Our data is stock photos, not our own dogs. The lessons: judge the whole attempt, not one photo; keep the verdict on the phone and let the cloud only annotate it; and measure before choosing, since the whole frame beat the detector crop for Model A. Next we would build our own video dataset and test on a phone with real dogs.
 
 ## 9. Who did what  (6:00, about 20 s, 38 words)
 

@@ -777,10 +777,10 @@ def build():
 
     # ================================================================ 2 architecture
     S += H("2", "System Architecture")
-    S.append(P("Figure 1 shows the integrated system. Everything up to the verdict runs on the phone. The cloud calls "
-               "(Model B on the 2-3 decisive frames, then one coaching call) happen after the verdict, plus optional "
-               "READY tie-break calls (at most one every 6 s) while Model A is unsure; they can only annotate the "
-               "verdict. The verdict therefore never waits on the network."))
+    S.append(P("Figure 1 shows the integrated system. Attempt scoring runs on the phone. The cloud is used for optional "
+               "READY assistance (tie-break calls, at most one every 6 s, while Model A is unsure) and for post-verdict "
+               "checks (Model B on the 2-3 decisive frames, then one coaching call); cloud results annotate the verdict "
+               "but never change it. The verdict therefore never waits on the network."))
     S.append(KeepTogether([arch_diagram(), fig_caption(label="f_arch", text=
         "System architecture. Top box: on the phone; bottom box: cloud. Solid arrows are the per-attempt data flow; the dashed "
         "arrow is the optional READY tie-break. Model B's check is also passed to base Gemini so the coaching text "
@@ -794,7 +794,7 @@ def build():
         "the one whose centre is close. If the detector misses, the box is held for up to 1 s for display only; "
         "those frames count as unclear, never as judged.",
         "<b>Why Model A reads the whole frame and not Model C's crop.</b> Measured with the app's own model files: "
-        "on Model A's 235 held-out test photos the whole image scored 75.3% and the padded crop 68.5% (walking "
+        "on Model A's 235 held-out test images the whole image scored 75.3% and the padded crop 68.5% (walking "
         "43/62 vs 17/62); on the 111 clip frames 73.9% vs 62.2% (Table " + ref("t_crop") + "). Model A was trained on whole photos.",
         "<b>After the verdict</b>, the phone sends Model B the decisive frames (target reached, first wrong posture, "
         "last frame) and sends base Gemini the verdict, held time, break time, a thinned posture timeline, Model B's "
@@ -942,9 +942,9 @@ def build():
     S.append(P(f"<b>Cropped copies across splits.</b> Splitting by uploader does not catch a photo that a second "
                f"person re-uploaded as a crop, and v4 has {len(CROP_PAIRS_V4)} such pairs: {pair_txt}. They were found "
                "by title in <i>provenance.json</i> and confirmed by locating each crop inside its original image. "
-               f"{len(CROP_TEST)} of the 235 test photos are affected, and in two of those pairs the other copy is in "
+               f"{len(CROP_TEST)} of the 235 test images are affected, and in two of those pairs the other copy is in "
                "validation, which Model A used only for early stopping and best-weight selection and Model B only as the tuning job's validation "
-               f"set. Without those {len(CROP_TEST)} test photos Model A scores {pct(A_CLEAN_OK, A_CLEAN_N)} "
+               f"set. Without those {len(CROP_TEST)} test images Model A scores {pct(A_CLEAN_OK, A_CLEAN_N)} "
                f"(vs {pct(N_TEST_CORRECT, 235)} on all 235). Model B's per-image results are not in the repository, so "
                "its score without them is not given. A re-split that removes these pairs is left for after Dec 1."))
     rows = [["Split", "sitting", "standing", "lying down", "walking", "Total", "Sources", "Photos / video frames"]]
@@ -1089,7 +1089,7 @@ def build():
                    "phase 1 on its own with the same seed, split, augmentation and callbacks; its log matched the "
                    "original phase-1 log for all 15 epochs, and early stopping again restored epoch "
                    f"{mp['best_epoch']}. That pretrained model scored {pct(mp['correct'], mp['total'])}{f1_txt} on the "
-                   f"same 235 test photos ({mp['source']}). After fine-tuning the top backbone layers, Model A scored "
+                   f"same 235 test images ({mp['source']}). After fine-tuning the top backbone layers, Model A scored "
                    f"{pct(N_TEST_CORRECT, 235)}, macro-F1 {MACRO_F1:.3f}: {N_TEST_CORRECT - mp['correct']} more test "
                    f"photos right. Always answering the largest class would score {pct(n_major, 235)}."))
         cmp_rows = [["Class (test support)", "Pretrained recall", "Fine-tuned recall", "Pretrained F1", "Fine-tuned F1"]]
@@ -1143,7 +1143,7 @@ def build():
             ["mean of whole + crop 0.15", "74.9%", "75%", "81.2%", "36/62", "71.2%", "0/27"]]
     S.append(table(crop, [1.6, 0.95, 0.9, 0.95, 0.8, 0.9, 1.1], label="t_crop", caption=
                    "Whole frame vs crop, with the app's detector, accept rule, crop maths and Model A file "
-                   "(repository 1, eval/model_a_crop_vs_full.md). Model C found the dog in 223/235 photos and 107/111 "
+                   "(repository 1, eval/model_a_crop_vs_full.md). Model C found the dog in 223/235 images and 107/111 "
                    "frames; images with no dog use the whole-frame answer in every row. 75.3% here vs the stored 74.9% "
                    "is the same model with a different resize library (PIL bilinear vs TensorFlow); both are as measured."))
 
@@ -1504,8 +1504,8 @@ def build():
            ["Coaching, per call", "3.1-8.4 s on Nov 25; 3.2 s on Nov 30 (after the verdict)", "emulator → Cloud Run"],
            ["v1 design for comparison: tuned Gemini (v1 endpoint) per frame", "about 3.5 s per frame (111 calls in 384.5 s)",
             "development machine → Cloud Run, Nov 11"]]
-    S.append(table(lat, [2.4, 2.8, 1.6], "Response times. Per-frame on-device model time (C + A + crop) was under 300 ms "
-                                         "(median 94-149 ms) on the Android emulator in 2 fps replay. The proposal's 5 fps "
+    S.append(table(lat, [2.4, 2.8, 1.6], "Response times. Per-frame on-device model time (C + A + crop) medians were "
+                                         "94-149 ms (all under 300 ms; one p90 was 335 ms) on the Android emulator in 2 fps replay. The proposal's 5 fps "
                                          "rate and the live-loop latency have not been measured; the emulator's live camera "
                                          "reached only 1.1-1.6 fps, and no physical phone has been measured."))
     S += H("10.5", "Test cases", 1)
@@ -1562,7 +1562,7 @@ def build():
     S += H("11.3", "Failures and limitations", 1)
     S += bullets([
         "<b>No physical phone yet.</b> Every on-device timing and frame-rate number is from the Android emulator; real fps, "
-        "lighting, camera and a live dog are untested until the demonstration. The emulator's live camera was checked only "
+        "lighting, camera and a live dog remain untested (the demonstration also uses the emulator). The emulator's live camera was checked only "
         "against its virtual scene with no dog.",
         "<b>Model A reads some standing dogs as sitting</b> (91-99% on the Africanis clip in the app), so a Stand attempt with "
         f"that dog cannot start. Its macro-F1 ({MACRO_F1:.3f}) misses the proposal's 0.80.",
@@ -1573,13 +1573,25 @@ def build():
         "<b>Open data only:</b> stock images and clips (and, for the v3 tune only, public YouTube clips), not the group's dogs; split by source, not verified dog identity. "
         "The six clips share source videos with the training data, so clip results are not held out.",
         "<b>Four classes, no Jump;</b> \"Undefined\" is the confidence gate, not a class.",
-        "<b>EARLY_BREAK has only been shown on a constructed splice</b> and on synthetic scenarios and unit tests: no licensed "
-        "real clip contains a genuine break.",
+        "<b>A genuine break of a held posture has only been shown on a constructed splice</b> and on synthetic scenarios and "
+        "unit tests: no licensed real clip contains one. The demonstration (Section 13) shows a three-second timeout on a "
+        "real recorded Sit attempt, which is a late response, not a break of a held posture.",
         "<b>Model C may accept a cat or other pet</b> as the dog because of the widened rule.",
         "<b>Debug build only</b>, not signed for release; the cloud steps need internet.",
     ])
     # ================================================================ 12 reproduce
     S += H("12", "Instructions for Reproducing the System")
+    S.append(P("<b>Demonstrated build.</b> The demonstration (Section 13) and the Nov 30 smoke test ran the app at "
+               "commit 59795f8 of repository 1 (main) against backend revision cs663-gemini-service-00003-rms, which "
+               "serves Model B v2 (endpoint projects/917815040923/locations/us/endpoints/3106533764839243776). The "
+               "demonstrated APK, DogBackendLab-Sequence.apk, is attached to repository 1's GitHub release "
+               "v1.0-results; the older DogBackendLab.apk at the repository root is the superseded v1 build and does "
+               "not reproduce the demonstration."))
+    S.append(P("<b>Evaluation outputs.</b> Per-image v2/base/v1 outputs are in "
+               "gs://cs663-dog-training-dog-data/results/v4-eval-2026-11-30/ (summaries and scoring notes in "
+               "gemini-finetune/results/v4-eval-2026-11-30/); per-attempt v3/base outputs are in "
+               "gs://cs663-dog-training-dog-data/results/v3-attempt-eval-2026-11-30/ (summaries in "
+               "gemini-finetune/results/v3-attempt-eval-2026-11-30/)."))
     S.append(P("Clone both repositories side by side (the app's evaluation scripts read the vision repository at "
                "<i>../cs663-project-2-vision</i>)."))
     S += code(f"git clone {APP_URL}\ngit clone {VISION_URL}")
@@ -1656,12 +1668,13 @@ def build():
             ["0:21", "Model lab: one photo through every model", "Model C finds the dog (83%); Model A, base "
              "Gemini and Model B all say sitting"],
             ["0:52", "Sit, clip starting at the trainer's cue", "SUCCESS; Model B VERIFIED the deciding frames"],
-            ["1:30", "Sit, clip starting about 5 s before the sit", "<b>EARLY_BREAK, a wrong verdict</b>: the 3 s "
-             "response window is too short for a slow, lured sit; Model B also saw standing at 3 s"],
+            ["1:30", "Sit, clip starting about 5 s before the sit", "<b>EARLY_BREAK (three-second timeout)</b>: the 3 s "
+             "response window closed before this slow, lured sit; Model B also saw standing at 3 s. The timeout "
+             "exposes a mismatch with a slower training interaction"],
             ["2:12", "Stay, sitting, 5 s", "SUCCESS, held 5.4 s; READY opened by the Model B tie-break; "
              "Model B VERIFIED"],
             ["3:10", "Stay, lying down, 5 s", "SUCCESS; Model B VERIFIED; about 100 ms per frame for C + A"]]
-    S.append(table(demo, [0.6, 2.6, 3.6], "Demonstration video contents. Three of the four attempts were judged correctly."))
+    S.append(table(demo, [0.6, 2.6, 3.6], "Demonstration video contents. Three SUCCESS outcomes and one three-second timeout."))
     S.append(P("It does not show a physical phone or the live camera, so it gives no physical-phone frame rate or "
                "latency; every on-device number in this report is from the emulator."))
     return S
