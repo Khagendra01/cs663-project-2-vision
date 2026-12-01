@@ -1,6 +1,6 @@
 # Speaker notes: CS663 Project 2 final presentation, Group 5
 
-The slot is 10 minutes including questions. The script is 919 words, about 7 min 04 s read at 130 words a minute. The slide budgets add up to 7 min 40 s to allow for a slower pace and slide changes, which still leaves about 2 min 20 s for questions. Rehearse once with a timer.
+The slot is 10 minutes including questions. The script is 982 words, about 7 min 33 s read at 130 words a minute. The slide budgets add up to 7 min 40 s to allow for a slower pace and slide changes, which still leaves about 2 min 20 s for questions. Rehearse once with a timer.
 
 **Who speaks:** Khagendra opens and carries the main talk (slides 1, 3-5, 7 first half, 8, and the closing line). Arnav takes the problem setup (slide 2), the app (slide 6), the whole-system half of slide 7, and his own line on slide 9. Handoff cues are marked in brackets.
 
@@ -14,11 +14,11 @@ The slot is 10 minutes including questions. The script is 919 words, about 7 min
 
 **Arnav:** When training a dog, the hard part is catching exactly when it breaks a sit, down or stay. When we miss that moment, the reward comes late. To tell whether the dog held the command, we need to watch the whole attempt. Our users are dog owners and amateur trainers. They prop the phone up facing the dog, pick a command, wait for READY, then tap START. The phone speaks and vibrates the result, so they can keep their eyes on the dog.
 
-## 3. Fast phone judgment + video-attempt review  (0:55, about 75 s, 158 words)
+## 3. Fast phone judgment + video-attempt review  (0:55, about 75 s, 190 words)
 
 *[hand to Khagendra]*
 
-**Khagendra:** Here's what happens during an attempt. Model C finds the dog and draws a box around it. Model A reads posture. It always picks one of four postures, even in an empty room. Model C makes sure that reading only counts when a dog is there. Model A reads the whole picture because cropping to the box did worse in our tests. The READY gate checks the dog's starting pose before enabling START. Timing rules track posture over time and produce a verdict: SUCCESS, EARLY_BREAK, or UNCERTAIN. The phone speaks that verdict right away. Then we send frames to the cloud. Model B uses Gemini. Its video-trained version, B v3, reviews the whole attempt and gives its own verdict and a coaching note. Both appear on the result card. The cloud verdict can differ from the phone's verdict, which stays on the card. The older, photo-trained B v2 checks single frames and can also help the READY gate.
+**Khagendra:** Here's what happens during an attempt. Model C finds the dog and draws a box around it. Model A reads posture. It always picks one of four postures, even in an empty room. Model C makes sure that reading only counts when a dog is there. Model A reads the whole picture because cropping to the box did worse in our tests. The READY gate checks the dog's starting pose before enabling START. Timing rules track posture over time and produce a verdict: SUCCESS, EARLY_BREAK, or UNCERTAIN. The phone speaks that verdict right away. Our first version sent every frame to the cloud and took about 3.5 seconds per frame, far too slow to catch a break. That is why the verdict lives on the phone. Then we send frames to the cloud. Model B uses Gemini. Its video-trained version, B v3, reviews the whole attempt and gives its own verdict and a coaching note. Both appear on the result card. The cloud verdict can differ from the phone's verdict, which stays on the card. The older, photo-trained B v2 checks single frames and can also help the READY gate.
 
 ## 4. Different models, different jobs  (2:10, about 60 s, 121 words)
 
@@ -42,11 +42,11 @@ The slot is 10 minutes including questions. The script is 919 words, about 7 min
 
 **Arnav:** For the app test, we replayed our project clips on the emulator with the earlier Model B. Four of five attempts gave the expected verdict. A re-run with the current model also gave SUCCESS. The phone models took about 94 to 149 milliseconds per frame on the emulator. The supplement video shows the current build on a real phone. The remaining numbers are on the slide.
 
-## 8. Failures and lessons learned  (6:10, about 70 s, 142 words)
+## 8. Failures and lessons learned  (6:10, about 70 s, 173 words)
 
 *[hand to Khagendra]*
 
-**Khagendra:** Those tests also showed where attempts can go wrong. Model A mistook standing for sitting in 11 of 49 standing test images. In one emulator clip, it read the dog as sitting, so the attempt never started. B v2 got 38 of 62 walking photos right. Most misses were read as standing. A single photo cannot show movement. Our data comes from stock photos and public videos. Testing with our own dogs is still ahead. Our phone testing is limited to one supplement recording, with larger measurements still to come. We learned to judge the whole attempt over time, keep the verdict on the phone, and add the cloud review alongside it. We also learned to measure before choosing: the whole frame beat the detector crop for Model A. Next, we would collect our own video dataset and test with real dogs.
+**Khagendra:** Those tests also showed where attempts can go wrong. Model A mistook standing for sitting in 11 of 49 standing test images. In one emulator clip, it read the dog as sitting, so the attempt never started. B v2 got 38 of 62 walking photos right. Most misses were read as standing. A single photo cannot show movement. Our data comes from stock photos and public videos. Testing with our own dogs is still ahead. Our phone testing is limited to one supplement recording, with larger measurements still to come. We learned to judge the whole attempt over time, keep the verdict on the phone, and add the cloud review alongside it. We also learned to measure before choosing: the whole frame beat the detector crop for Model A. What we built is a complete system: the phone judges live, the cloud reviews after, and every attempt is logged. The attempt dataset and these measurements are what we take forward. Next, we would collect our own video dataset and test with real dogs.
 
 ## 9. Who did what  (7:20, about 20 s, 41 words)
 
