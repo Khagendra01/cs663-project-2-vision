@@ -1,6 +1,6 @@
 # Speaker notes: CS663 Project 2 final presentation, Group 5
 
-The slot is 10 minutes including questions. The script is 699 words, about 5 min 23 s read at 130 words a minute. The slide budgets add up to 6 min 20 s to allow for a slower pace and slide changes, which still leaves about 3 min 40 s for questions. Rehearse once with a timer.
+The slot is 10 minutes including questions. The script is 713 words, about 5 min 29 s read at 130 words a minute. The slide budgets add up to 6 min 20 s to allow for a slower pace and slide changes, which still leaves about 3 min 40 s for questions. Rehearse once with a timer.
 
 Suggested split (change freely): Arnav on slides 1-3 and 6-7, Khagendra on slides 4-5 and 8, and each of you says your own line on slide 9. That is three handoffs.
 
@@ -20,9 +20,9 @@ On the phone, the camera feeds Model C, a detector that finds the dog, and then 
 
 Model C, a pretrained detector, answers is there a dog and where; no frame is judged without it. Model A, MobileNetV3Small, which we fine-tuned ourselves, names the posture on every frame and is fast enough for the phone. Model B is gemini-3.5-flash, which we fine-tuned on Vertex AI. It is more accurate than Model A but takes seconds per call, so it checks the verdict instead of making it. Base Gemini turns the result into one coaching tip.
 
-## 5. Data and training  (2:45, about 50 s, 92 words)
+## 5. Data and training  (2:45, about 50 s, 106 words)
 
-Dataset v4 is a thousand licensed Wikimedia photos, 250 per posture, split by uploader so one photographer's dogs stay in one split. Models A and B learn from the same split, so their test scores are comparable. Model A trained in two phases: first a new head on a frozen backbone, then the top 30 layers. Model B is one epoch of supervised tuning on the same training photos. On November 30 we also tuned Gemini on whole video attempts; it tied its base model, so the app keeps the single-image version.
+Dataset v4 is a thousand licensed Wikimedia photos, 250 per posture, split by uploader so one photographer's dogs stay in one split. Models A and B learn from the same split, so their test scores are comparable. Model A trained in two phases: first a new head on a frozen backbone, then the top 30 layers. Model B is one epoch of supervised tuning on the same training photos. On November 30 we also tuned Gemini on video: 88 whole attempts cut from 22 YouTube videos, 1,079 frames. It tied its base model at 13 of 15 held-out attempts, so the app keeps the single-image version.
 
 ## 6. Mobile application  (3:35, about 45 s, 76 words)
 

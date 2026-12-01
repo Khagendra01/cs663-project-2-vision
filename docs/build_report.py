@@ -183,12 +183,17 @@ CLASSES = ["sitting", "standing", "lying_down", "walking"]
 NICE = {"sitting": "sitting", "standing": "standing", "lying_down": "lying down", "walking": "walking"}
 
 # ----------------------------------------------------------------------------- fonts and styles
-# Times New Roman (macOS system copy).
+# Times New Roman (macOS system copy; Liberation Serif fallback on Linux).
 FD = Path("/System/Library/Fonts/Supplemental")
-pdfmetrics.registerFont(TTFont("TNR", str(FD / "Times New Roman.ttf")))
-pdfmetrics.registerFont(TTFont("TNR-B", str(FD / "Times New Roman Bold.ttf")))
-pdfmetrics.registerFont(TTFont("TNR-I", str(FD / "Times New Roman Italic.ttf")))
-pdfmetrics.registerFont(TTFont("TNR-BI", str(FD / "Times New Roman Bold Italic.ttf")))
+if (FD / "Times New Roman.ttf").exists():
+    _faces = {"TNR": "Times New Roman.ttf", "TNR-B": "Times New Roman Bold.ttf",
+              "TNR-I": "Times New Roman Italic.ttf", "TNR-BI": "Times New Roman Bold Italic.ttf"}
+else:
+    FD = Path("/usr/share/fonts/truetype/liberation")
+    _faces = {"TNR": "LiberationSerif-Regular.ttf", "TNR-B": "LiberationSerif-Bold.ttf",
+              "TNR-I": "LiberationSerif-Italic.ttf", "TNR-BI": "LiberationSerif-BoldItalic.ttf"}
+for _name, _file in _faces.items():
+    pdfmetrics.registerFont(TTFont(_name, str(FD / _file)))
 pdfmetrics.registerFontFamily("TNR", normal="TNR", bold="TNR-B", italic="TNR-I", boldItalic="TNR-BI")
 
 # Black text and rules on white; no other colours.
