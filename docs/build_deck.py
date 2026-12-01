@@ -562,7 +562,7 @@ SLIDES = [
      "note": "Code: cs663-project-2-app and cs663-project-2-vision on GitHub. Full numbers are in the results "
              "report.",
      "closing": "Thank you. Questions?",
-     "say": "Khagendra built the datasets, trained Model A, fine-tuned Gemini and set up the backend. Arnav built the on-device app that runs the three models, its state machine and the report. Thank you. We're happy to take questions. tokens used 16,985"},
+     "say": "I built the datasets, trained Model A, fine-tuned Gemini and set up the backend. I built the on-device app that runs the three models, its state machine and the report. Thank you. We're happy to take questions."},
 ]
 
 MAX_TALK_S = 7 * 60
@@ -583,9 +583,32 @@ def build():
              f"{total_s // 60} min {total_s % 60:02d} s to allow for a slower pace and slide changes, which still "
              f"leaves about {(600 - total_s) // 60} min {(600 - total_s) % 60:02d} s for questions. Rehearse "
              "once with a timer.", "",
-             "Suggested split (change freely): Arnav on slides 1-3 and 6-7, Khagendra on slides 4-5 and 8, "
-             "and each of you says your own line on slide 9. That is three handoffs.", ""]
+             "**Who speaks:** Arnav opens (slides 1-3), Khagendra takes the models and data (slides 4-5), "
+             "Arnav does the app (slide 6), slide 7 splits (Khagendra: model results, Arnav: whole-system "
+             "results), Khagendra does failures and lessons (slide 8), and slide 9 is one line each. "
+             "Handoff cues are marked in brackets.", ""]
+    SPEAKERS = {1: "Arnav", 2: "Arnav", 3: "Arnav", 4: "Khagendra", 5: "Khagendra", 6: "Arnav",
+                8: "Khagendra"}
+    SAY_SPLIT = {
+        7: [("Khagendra",
+             "We tested each model on held-out images first, then the whole app. On the 235 test images, "
+             "Model A got 74.9 percent. Model B got 89.4 percent against 88.1 for its base. That's three "
+             "more photos, mostly from fewer non-answers. Model B v3 tied its base, 13 of 15. Its live "
+             "review path is checked against the deployed backend on held-out attempts."),
+            ("Arnav",
+             "For the whole system, we replayed project clips through the app on the Android emulator "
+             "with the earlier Model B. Four of five attempts gave the expected verdict. A re-run with "
+             "the current model also gave SUCCESS. Models C and A take about 94 to 149 milliseconds per "
+             "frame on the emulator. The supplement video shows the current build, with the v3 review, "
+             "on a physical phone.")],
+        9: [("Khagendra",
+             "I built the datasets, trained Model A, fine-tuned Gemini and set up the backend."),
+            ("Arnav",
+             "I built the on-device app that runs the three models, its state machine and the report."),
+            ("Khagendra", "Thank you. We're happy to take questions.")],
+    }
     t = 0
+    prev_speaker = None
     for i, s in enumerate(SLIDES, 1):
         c.setFillColor(colors.white)
         c.rect(0, 0, W, H, stroke=0, fill=1)
@@ -594,7 +617,20 @@ def build():
         words = len(s["say"].split())
         notes.append(f"## {i}. {s.get('title', 'Title')}  ({t // 60}:{t % 60:02d}, about {s['time']} s, "
                      f"{words} words)")
-        notes += ["", s["say"], ""]
+        if i in SAY_SPLIT:
+            first = SAY_SPLIT[i][0][0]
+            if prev_speaker and first != prev_speaker:
+                notes += ["", f"*[hand to {first}]*"]
+            for name, text in SAY_SPLIT[i]:
+                notes += ["", f"**{name}:** {text}"]
+            prev_speaker = SAY_SPLIT[i][-1][0]
+        else:
+            name = SPEAKERS[i]
+            if prev_speaker and name != prev_speaker:
+                notes += ["", f"*[hand to {name}]*"]
+            notes += ["", f"**{name}:** {s['say']}"]
+            prev_speaker = name
+        notes.append("")
         t += s["time"]
     notes.append(f"End of talk: {t // 60}:{t % 60:02d}. Then questions.")
     c.save()
