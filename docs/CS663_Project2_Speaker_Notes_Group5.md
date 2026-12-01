@@ -1,6 +1,6 @@
 # Speaker notes: CS663 Project 2 final presentation, Group 5
 
-The slot is 10 minutes including questions. The script is 721 words, about 5 min 33 s read at 130 words a minute. The slide budgets add up to 6 min 20 s to allow for a slower pace and slide changes, which still leaves about 3 min 40 s for questions. Rehearse once with a timer.
+The slot is 10 minutes including questions. The script is 783 words, about 6 min 01 s read at 130 words a minute. The slide budgets add up to 6 min 20 s to allow for a slower pace and slide changes, which still leaves about 3 min 40 s for questions. Rehearse once with a timer.
 
 Suggested split (change freely): Arnav on slides 1-3 and 6-7, Khagendra on slides 4-5 and 8, and each of you says your own line on slide 9. That is three handoffs.
 
@@ -12,17 +12,17 @@ Hi, we are Group 5, Arnav and Khagendra. Our project is the Dog Training Assista
 
 When you train a dog, the hard part is seeing the exact moment it breaks a sit, down or stay, so the reward often comes late. One photo cannot tell you whether the dog held the command; you have to watch the whole attempt. Our users are dog owners and amateur trainers. They prop the phone up facing the dog, pick a command, wait for READY and tap START. The phone then speaks and vibrates the result, so the trainer can keep their eyes on the dog.
 
-## 3. Architecture  (0:55, about 55 s, 95 words)
+## 3. Architecture  (0:55, about 55 s, 123 words)
 
-On the phone, the camera feeds Model C, a detector that finds the dog, and then Model A, our posture classifier, on every frame. A state machine times the attempt and gives the verdict, all on the phone, so it works offline. Apart from an optional READY tie-break, we call the cloud only after the verdict: our fine-tuned Gemini, Model B, re-checks the two or three frames that decided it, and base Gemini writes a coaching tip. The cloud can annotate the verdict but never changes it, so the verdict never waits on the network.
+On the phone, the camera feeds Model C, a detector that finds the dog, and then Model A, our posture classifier, on every frame. A state machine times the attempt and gives the verdict, all on the phone, so it works offline. Apart from an optional READY tie-break, we call the cloud only after the verdict: our fine-tuned Gemini, Model B, re-checks the two or three frames that decided it, and base Gemini writes a coaching tip. The cloud can annotate the verdict but never changes it, so the verdict never waits on the network. We also fine-tuned a second Gemini, v3, on whole video attempts we curated; it runs in offline evaluation and tied its base, so the live check keeps v2.
 
-## 4. The models  (1:50, about 55 s, 78 words)
+## 4. The models  (1:50, about 55 s, 105 words)
 
-Model C, a pretrained detector, answers is there a dog and where; no frame is judged without it. Model A, MobileNetV3Small, which we fine-tuned ourselves, names the posture on every frame and is fast enough for the phone. Model B is gemini-3.5-flash, which we fine-tuned on Vertex AI. It is more accurate than Model A but takes seconds per call, so it checks the verdict instead of making it. Base Gemini turns the result into one coaching tip.
+Model C, a pretrained detector, answers is there a dog and where; no frame is judged without it. Model A, MobileNetV3Small, which we fine-tuned ourselves, names the posture on every frame and is fast enough for the phone. Model B is gemini-3.5-flash, which we fine-tuned on Vertex AI. It is more accurate than Model A but takes seconds per call, so it checks the verdict instead of making it. A second fine-tune, v3, learned from whole video attempts instead of photos; it tied its base at 13 of 15 held-out attempts, so the app keeps v2. Base Gemini turns the result into one coaching tip.
 
-## 5. Data and training  (2:45, about 50 s, 114 words)
+## 5. Data and training  (2:45, about 50 s, 121 words)
 
-Dataset v4 is a thousand licensed Wikimedia photos, 250 per posture, split by uploader so one photographer's dogs stay in one split. Models A and B learn from the same split, so their test scores are comparable. Model A trained in two phases: first a new head on a frozen backbone, then the top 30 layers. Model B is one epoch of supervised tuning on the same training photos. On November 30 we also tuned Gemini on video we curated ourselves: 88 whole attempts cut from 22 YouTube videos, every frame labeled by hand, 1,079 frames. It tied its base model at 13 of 15 held-out attempts, so the app keeps the single-image version.
+We built two datasets. Dataset v4 is a thousand licensed Wikimedia photos, 250 per posture, split by uploader so one photographer's dogs stay in one split. Models A and B learn from the same split, so their test scores are comparable. The second dataset is video: 88 whole attempts we cut from 22 YouTube videos and labeled frame by frame, split by source video. Model A trained in two phases: first a new head on a frozen backbone, then the top 30 layers. Model B v2 is one epoch of supervised tuning on the training photos. Model B v3 trained on the video attempts; it tied its base at 13 of 15 held-out attempts, so the app keeps the single-image version.
 
 ## 6. Mobile application  (3:35, about 45 s, 76 words)
 

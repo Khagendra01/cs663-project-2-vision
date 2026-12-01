@@ -320,13 +320,21 @@ def architecture_slide(c, s):
          ["", "verdict + time", "spoken cue", "+ vibration", "", "Model B check:", "VERIFIED /",
           "DISPUTED /", "PARTLY /", "NOT CHECKED", "", "coaching tip", "", "CSV + JSON log"], tsize=15, lsize=12.5)
     _arrow(c, [(xs[3] + bw, by + bh - 30), (card_x, by + bh - 30)])
-    # Cloud lane and its two boxes.
+    # Cloud lane and its three boxes: the offline v3 evaluation path, the live
+    # Model B check, and base Gemini.
     _lane(c, MARGIN, 78, lane_r - MARGIN, 222, "CLOUD")
-    mb_x, mb_w, gb_x, gb_w, cb_y, cb_h = 250, 168, 434, 164, 108, 118
+    v3_x, v3_w, mb_x, mb_w, gb_x, gb_w, cb_y, cb_h = 72, 158, 246, 164, 426, 164, 108, 118
+    _box(c, v3_x, cb_y, v3_w, cb_h, "Model B v3",
+         ["video-trained", "attempt frames in,", "verdict out", "offline eval: 13/15", "tie: live keeps v2"])
     _box(c, mb_x, cb_y, mb_w, cb_h, "Model B", ["fine-tuned", "gemini-3.5-flash", "checks the verdict"])
     _box(c, gb_x, cb_y, gb_w, cb_h, "Base Gemini", ["gemini-3-flash", "-preview", "writes a coaching tip"])
+    # Offline evaluation path: recorded attempt frames to the video-trained v3.
+    _arrow(c, [(130, by), (130, cb_y + cb_h)], dashed=True)
+    c.setFont(ROMAN, 12)
+    c.drawString(138, 244, "attempt frames")
+    c.drawString(138, 230, "offline eval")
     # State machine -> Model B (2-3 decisive frames) and -> base Gemini.
-    _arrow(c, [(500, by), (500, 310), (334, 310), (334, cb_y + cb_h)])
+    _arrow(c, [(500, by), (500, 310), (328, 310), (328, cb_y + cb_h)])
     c.setFont(ROMAN, 12)
     c.drawString(340, 274, "2-3 decisive frames")
     c.drawString(340, 260, "after the verdict")
@@ -335,15 +343,13 @@ def architecture_slide(c, s):
     c.drawRightString(566, 230, "timeline")
     _arrow(c, [(mb_x + mb_w, cb_y + 60), (gb_x, cb_y + 60)])
     _arrow(c, [(gb_x + gb_w, cb_y + 30), (card_x, cb_y + 30)])
-    _arrow(c, [(334, cb_y), (334, 92), (card_x, 92)])
+    _arrow(c, [(328, cb_y), (328, 92), (card_x, 92)])
     # READY tie-break: one Model C crop to Model B when Model A is unsure.
-    _arrow(c, [(226, by), (226, cb_y + 30), (mb_x, cb_y + 30)], dashed=True)
+    _arrow(c, [(238, by), (238, cb_y + 30), (mb_x, cb_y + 30)], dashed=True)
     c.setFont(ROMAN, 12)
-    for i, ln in enumerate(["Cloud Run service;", "models on Vertex AI.", "", "Dashed: READY",
-                            "tie-break, one crop", "when Model A is", "unsure for 2 s.", "",
-                            "Cloud steps never", "change the verdict;", "offline it says", "NOT CHECKED."]):
-        c.drawString(72, 264 - i * 14.5, ln)
-    yb = caption(c, s["caption"], MARGIN, 58, MAXW, size=12, centred=True)
+    for i, ln in enumerate(["Cloud Run", "service; models", "on Vertex AI."]):
+        c.drawString(145, 288 - i * 14.5, ln)
+    yb = caption(c, s["caption"], MARGIN, 68, MAXW, size=11.5, centred=True)
     check_floor(yb, FLOOR - 6, s["title"])
 
 
@@ -423,17 +429,18 @@ SLIDES = [
 
     # Architecture
     {"kind": "architecture", "section": (2, "Architecture"), "title": "Architecture", "time": 55,
-     "caption": "A simplified Figure 1 of the report. Solid arrows: data flow for each attempt; dashed: the "
-                "optional READY tie-break.",
+     "caption": "A simplified Figure 1 of the report. Solid: per-attempt data flow. Dashed: READY tie-break "
+                "and offline v3 path. Cloud steps never change the verdict; offline the card says NOT CHECKED.",
      "say": "On the phone, the camera feeds Model C, a detector that finds the dog, and then Model A, our posture "
             "classifier, on every frame. A state machine times the attempt and gives the verdict, all on the "
             "phone, so it works offline. Apart from an optional READY tie-break, we call the cloud only after "
             "the verdict: our fine-tuned Gemini, Model B, re-checks the two or three frames that decided it, and "
             "base Gemini writes a coaching tip. The cloud can annotate the verdict but never changes it, so the "
-            "verdict never waits on the network."},
+            "verdict never waits on the network. We also fine-tuned a second Gemini, v3, on whole video attempts "
+            "we curated; it runs in offline evaluation and tied its base, so the live check keeps v2."},
 
     # Models
-    {"kind": "table", "section": (3, "Models"), "title": "The models", "time": 55, "size": 15.5, "pad": 13,
+    {"kind": "table", "section": (3, "Models"), "title": "The models", "time": 55, "size": 14, "pad": 10,
      "headers": ["Model", "Runs on", "Customization", "Input to output", "Next step"],
      "colw": [164, 68, 146, 158, 136], "bold_first": True,
      "rows": [
@@ -443,41 +450,48 @@ SLIDES = [
           "posture", "State machine (analysis capped at about 5 fps)"],
          ["Model B: gemini-3.5-flash", "Cloud", "Supervised fine-tuning on Vertex AI (v2)", "Dog crop and prompt "
           "to one posture word", "Checks the verdict on the result card"],
+         ["Model B v3: gemini-3.5-flash", "Cloud, offline", "Fine-tuned on 88 curated video attempts",
+          "Attempt frames to verdict", "13/15 tie; live keeps v2"],
          ["Base Gemini: gemini-3-flash-preview", "Cloud", "Pretrained", "Verdict facts and a frame to a "
           "coaching tip", "Result card"],
      ],
      "say": "Model C, a pretrained detector, answers is there a dog and where; no frame is judged without it. "
             "Model A, MobileNetV3Small, which we fine-tuned ourselves, names the posture on every frame and is "
             "fast enough for the phone. Model B is gemini-3.5-flash, which we fine-tuned on Vertex AI. It is more "
-            "accurate than Model A but takes seconds per call, so it checks the verdict instead of making it. "
-            "Base Gemini turns the result into one coaching tip."},
+            "accurate than Model A but takes seconds per call, so it checks the verdict instead of making it. A "
+            "second fine-tune, v3, learned from whole video attempts instead of photos; it tied its base at 13 "
+            "of 15 held-out attempts, so the app keeps v2. Base Gemini turns the result into one coaching tip."},
 
     # Data and training
     {"kind": "columns", "section": (4, "Data and training"), "title": "Data and training", "time": 50,
      "cols": [
-         ("Dataset v4", [
-             "1,000 licensed Wikimedia Commons images, 250 per class: sitting, standing, lying down, walking.",
+         ("Datasets", [
+             "Dataset v4 (photos): 1,000 licensed Wikimedia Commons images, 250 per class: sitting, standing, "
+             "lying down, walking.",
              "Split by uploader: train 626 / validation 139 / test 235, shared by Models A and B.",
-             "Limits: none are our own dogs, and 4 cropped copies cross the splits.",
+             "Attempt dataset (video), curated by us: 88 whole attempts cut from 22 YouTube videos, 1,079 frames, "
+             "every frame hand-labeled with its posture and each attempt with its verdict.",
+             "Split by source video: train 62 / validation 11 / test 15. Verdicts: 50 SUCCESS, 29 EARLY_BREAK, "
+             "9 UNCERTAIN.",
+             "Limits: photo dogs are stock, not ours, and 4 cropped copies cross the photo splits. The video is "
+             "public YouTube, so only its labels are in the repo.",
          ]),
          ("Training", [
              "Model A: a new head on a frozen backbone (15 epochs), then the top 30 layers (8 epochs); exported "
              "to TFLite, 1.95 MB.",
-             "Model B (v2): Vertex AI supervised tuning of gemini-3.5-flash on the same training split; 1 epoch, "
-             "adapter size 4.",
-             "Model B v3 (Nov 30), trained on video we curated ourselves: 88 whole attempts cut from 22 YouTube "
-             "videos, every frame hand-labeled with its posture and each attempt with its verdict, 1,079 frames, "
-             "split 62/11/15 by video. Tuned on the 62; tied its base at 13/15 on held-out attempts, so the app "
-             "keeps v2.",
+             "Model B (v2), trained on photos: Vertex AI supervised tuning of gemini-3.5-flash on the v4 training "
+             "split; 1 epoch, adapter size 4.",
+             "Model B v3 (Nov 30), trained on video: supervised tuning on the 62 training attempts; tied its base "
+             "at 13/15 on held-out attempts, so the app keeps v2.",
          ]),
      ],
-     "say": "Dataset v4 is a thousand licensed Wikimedia photos, 250 per posture, split by uploader so one "
-            "photographer's dogs stay in one split. Models A and B learn from the same split, so their test "
-            "scores are comparable. Model A trained in two phases: first a new head on a frozen backbone, then "
-            "the top 30 layers. Model B is one epoch of supervised tuning on the same training photos. On "
-            "November 30 we also tuned Gemini on video we curated ourselves: 88 whole attempts cut from 22 "
-            "YouTube videos, every frame labeled by hand, 1,079 frames. It tied its base model at 13 of 15 "
-            "held-out attempts, so the app keeps the single-image version."},
+     "say": "We built two datasets. Dataset v4 is a thousand licensed Wikimedia photos, 250 per posture, split by "
+            "uploader so one photographer's dogs stay in one split. Models A and B learn from the same split, so "
+            "their test scores are comparable. The second dataset is video: 88 whole attempts we cut from 22 "
+            "YouTube videos and labeled frame by frame, split by source video. Model A trained in two phases: "
+            "first a new head on a frozen backbone, then the top 30 layers. Model B v2 is one epoch of supervised "
+            "tuning on the training photos. Model B v3 trained on the video attempts; it tied its base at 13 of "
+            "15 held-out attempts, so the app keeps the single-image version."},
 
     # Mobile application
     {"kind": "app", "section": (5, "Mobile application"), "title": "Mobile application", "time": 45,
