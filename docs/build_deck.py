@@ -465,7 +465,8 @@ SLIDES = [
              "to TFLite, 1.95 MB.",
              "Model B (v2): Vertex AI supervised tuning of gemini-3.5-flash on the same training split; 1 epoch, "
              "adapter size 4.",
-             "Model B v3 (Nov 30), trained on video: 88 whole attempts cut from 22 YouTube videos, 1,079 frames, "
+             "Model B v3 (Nov 30), trained on video we curated ourselves: 88 whole attempts cut from 22 YouTube "
+             "videos, every frame hand-labeled with its posture and each attempt with its verdict, 1,079 frames, "
              "split 62/11/15 by video. Tuned on the 62; tied its base at 13/15 on held-out attempts, so the app "
              "keeps v2.",
          ]),
@@ -474,9 +475,9 @@ SLIDES = [
             "photographer's dogs stay in one split. Models A and B learn from the same split, so their test "
             "scores are comparable. Model A trained in two phases: first a new head on a frozen backbone, then "
             "the top 30 layers. Model B is one epoch of supervised tuning on the same training photos. On "
-            "November 30 we also tuned Gemini on video: 88 whole attempts cut from 22 YouTube videos, 1,079 "
-            "frames. It tied its base model at 13 of 15 held-out attempts, so the app keeps the single-image "
-            "version."},
+            "November 30 we also tuned Gemini on video we curated ourselves: 88 whole attempts cut from 22 "
+            "YouTube videos, every frame labeled by hand, 1,079 frames. It tied its base model at 13 of 15 "
+            "held-out attempts, so the app keeps the single-image version."},
 
     # Mobile application
     {"kind": "app", "section": (5, "Mobile application"), "title": "Mobile application", "time": 45,
