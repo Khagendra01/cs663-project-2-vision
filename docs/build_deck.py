@@ -448,7 +448,7 @@ SLIDES = [
      "time": 75,
      "caption": "The phone watches the dog and decides right away. After that, the cloud reviews the whole "
                 "attempt. The review never changes the verdict.",
-     "say": "Here's what happens during an attempt. Model C finds the dog and draws a box around it. Model A reads posture. It always picks one of four postures, even in an empty room. Model C makes sure that reading only counts when a dog is there. Model A reads the whole picture because cropping to the box did worse in our tests. The READY gate checks the dog's starting pose before enabling START. Timing rules track posture over time and produce a verdict: SUCCESS, EARLY_BREAK, or UNCERTAIN. The phone speaks that verdict right away. Our first version sent every frame to the cloud and took about 3.5 seconds per frame, far too slow to catch a break. That is why the verdict lives on the phone. Then we send frames to the cloud. Model B uses Gemini. Its video-trained version, B v3, reviews the whole attempt and gives its own verdict and a coaching note. Both appear on the result card. The cloud verdict can differ from the phone's verdict, which stays on the card. The older, photo-trained B v2 checks single frames and can also help the READY gate."},
+     "say": "You just saw one attempt. Here's what happens inside during an attempt. Model C finds the dog and draws a box around it. Model A reads posture. It always picks one of four postures, even in an empty room. Model C makes sure that reading only counts when a dog is there. Model A reads the whole picture because cropping to the box did worse in our tests. The READY gate checks the dog's starting pose before enabling START. Timing rules track posture over time and produce a verdict: SUCCESS, EARLY_BREAK, or UNCERTAIN. The phone speaks that verdict right away. Our first version sent every frame to the cloud and took about 3.5 seconds per frame, far too slow to catch a break. That is why the verdict lives on the phone. Then we send frames to the cloud. Model B uses Gemini. Its video-trained version, B v3, reviews the whole attempt and gives its own verdict and a coaching note. Both appear on the result card. The cloud verdict can differ from the phone's verdict, which stays on the card. The older, photo-trained B v2 checks single frames and can also help the READY gate."},
 
     # Models
     {"kind": "table", "section": (3, "Models"), "title": "Different models, different jobs", "time": 60,
@@ -590,22 +590,25 @@ def build():
              "brackets.", "",
              "**Map (slide -> who -> point at):**", "",
              "- 1 Title -> Khagendra -> face the class, point at the title once.",
-             "- 2 Problem and users -> Arnav -> point at the late-reward line, then the user lines.",
+             "- 2 Problem and users -> Arnav -> point at the late-reward line, then the user lines. THEN PLAY THE VIDEO.",
              "- 3 Architecture -> Khagendra -> phone lane first (C box, A posture, verdict), then cloud lane (v3 review), then the result card.",
              "- 4 Models -> Khagendra -> point at each row as you name it: C, A, B v2, B v3, YOLO last.",
              "- 5 Data -> Khagendra -> left side (images) first, then right side (attempts), then the split line.",
-             "- 6 Mobile application -> Arnav -> screenshot: preview and box, START button, result card. THEN PLAY THE VIDEO.",
+             "- 6 Mobile application -> Arnav -> screenshot: preview and box, START button, result card (the screen from the video, up close).",
              "- 7 Evaluation -> Khagendra then Arnav -> point at each row as you name it; Arnav points at the full-app and per-frame rows.",
              "- 8 Failures and lessons -> Khagendra -> failures list first, lessons second, contribution line last.",
              "- 9 Who did what -> both -> point at your own name when you speak.", "",
-             "**Video:** play the supplement video (real phone, about 1-2 min) right after slide 6, before "
-             "slide 7. Say one line first: \"Here is the current build running on a real phone.\" Arnav's full "
-             "4:34 demo is linked in the Canvas submission; play it in class only if Grewe asks or time "
-             "remains after questions.", ""]
+             "**Video:** play the supplement video (real phone) right after slide 2, before the architecture. "
+             "The audience sees one full attempt first, so every term after that (READY, verdict, review card) "
+             "points at something they have already seen. In class, play the Stay attempt (about 1 min) to "
+             "protect question time; the full supplement with both attempts is linked in the submission. Say "
+             "one line first: \"Here is the app running on a real phone.\" Arnav's full 4:34 demo is linked in "
+             "the Canvas submission; play it in class only if Grewe asks.", ""]
     POINT = {
         1: "Face the class. Point at the title once, then look at the audience.",
         2: "Point at the line about the late reward when you say the reward comes late. Point at the user "
-           "lines when you describe the owner propping up the phone.",
+           "lines when you describe the owner propping up the phone. After your last line, play the video "
+           "(see cue below).",
         3: "First half: point at the phone lane, top to bottom (C box, A posture, timing rules, verdict). "
            "Second half: point at the cloud lane (v3 review). At \"both appear on the result card\", point "
            "at the result card box.",
@@ -614,7 +617,7 @@ def build():
         5: "Point at the left column (1,000 images) first. Then the right column (88 attempts). When you "
            "say the split is by source video, point at the split line under the attempts.",
         6: "Point at the screenshot: the live preview and dog box first, then the START button, then the "
-           "result card. After your last line, play the video (see cue below).",
+           "result card. This is the same screen from the video, now up close.",
         7: "Khagendra: point at the Model A row, then the B v2 row, then the v3 rows. Arnav: point at the "
            "full-app row, then the per-frame row.",
         8: "Point at the failures list during the first half. Move to the lessons for the second half. "
@@ -666,10 +669,11 @@ def build():
                 notes += ["", f"*[hand to {name}]*"]
             notes += ["", f"**{name}:** {s['say']}"]
             prev_speaker = name
-        if i == 6:
-            notes += ["", "**[PLAY VIDEO NOW]** Say: \"Here is the current build running on a real "
-                      "phone.\" Play the supplement video (about 1-2 min). Watch for: READY, START, the "
-                      "verdict, then the v3 review filling in on the card. When it ends, move to slide 7."]
+        if i == 2:
+            notes += ["", "**[PLAY VIDEO NOW]** Say: \"Here is the app running on a real phone.\" Play the "
+                      "Stay attempt from the supplement video (about 1 min). Watch for: READY, START, the "
+                      "verdict, then the v3 review filling in on the card. When it ends, hand to Khagendra "
+                      "for slide 3."]
         notes.append("")
         t += s["time"]
     notes.append(f"End of talk: {t // 60}:{t % 60:02d}. Then questions.")
