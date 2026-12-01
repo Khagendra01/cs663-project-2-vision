@@ -32,7 +32,7 @@ From the commit history of both repos.
 
 | Member | Main technical contributions |
 |---|---|
-| Khagendra Khatri | Proposal; dataset collection and licensing v1-v4 (1,000 images, 250/class, split by uploader); Model B: Gemini fine-tuning (v3 Job A, then v4 job 2177832170381377536) and its evaluation; Model A training (MobileNetV3Small, curves, TFLite export); Model C YOLOv8n study; Cloud Run backend and GCP project, including the Nov 30 swap to the v2 endpoint; first Android app (single-photo comparison, cloud Start Sequence mode, READY gate, JSON feedback contract); video sequence layer: state machine, 6 real-video sequences, 180-scenario Model B corpus; METHODOLOGY, TESTING and JOURNEY docs. |
+| Khagendra Khatri | Proposal; dataset collection and licensing v1-v4 (1,000 images, 250/class, split by uploader); Model B: Gemini fine-tuning (v1 = Job A on dataset v3, v2 = job 2177832170381377536 on dataset v4, v3 = the attempt-level tune on 62 of 88 YouTube attempts) and their evaluation; Model A training (MobileNetV3Small, curves, TFLite export); Model C YOLOv8n study; Cloud Run backend and GCP project, including the Nov 30 swap to the v2 endpoint; first Android app (single-photo comparison, cloud Start Sequence mode, READY gate, JSON feedback contract); video sequence layer: state machine, 6 real-video sequences, 180-scenario Model B corpus; METHODOLOGY, TESTING and JOURNEY docs. |
 | Arnav Verma | On-device three-model app: CameraX pipeline, Model C (EfficientDet-Lite0 via MediaPipe) and Model A (LiteRT) on the phone, Model B verdict check and base-Gemini coaching; time-based SequenceSession state machine with 21 JUnit tests; replay mode and the emulator runs; offline detector-recall and crop-vs-whole-frame checks; Python state-machine port to the app rules (42 tests) and the Nov 25 video re-run; report generator (`docs/build_report.py`) and the results report; pretrained-vs-fine-tuned Model A test comparison; Nov 30 close-out doc fixes. |
 
 Most of Arnav's code is in repo 1 (the on-device app); most of Khagendra's is
@@ -63,9 +63,17 @@ Model B per class on the v4 test set, tuned v2 (base in brackets): lying down
 62/62 (62/62), sitting 62/62 (60/62), standing 48/49 (48/49), walking 38/62
 (37/62). Most of the +3 gain comes from fewer non-answers (tuned 1 invalid
 reply + 1 API error, base 8 invalid replies), not fewer wrong labels (23 vs 20).
-Summary files: `gemini-finetune/results/v4-eval-2026-11-30/`. The tuning is
-single-image posture classification, not the attempt-level format in proposal
-Section 7 (issue #6).
+Summary files: `gemini-finetune/results/v4-eval-2026-11-30/`. The deployed v2
+tuning is single-image posture classification, not the attempt-level format in
+proposal Section 7 (issue #6).
+
+Model B v3, the attempt-level tune (job 4661016509550690304, Nov 30): trained on
+62 whole attempts (7-15 frames at 1 fps plus the attempt prompt, verdict as the
+reply) cut from public YouTube training videos, split by source video. On 15
+held-out attempts it scored 13/15 = 86.7%, the same as base gemini-3.5-flash, so
+the app keeps v2 (the app sends single frames, v3 expects a whole attempt).
+Details: METHODOLOGY.md Section 4,
+`gemini-finetune/results/v3-attempt-eval-2026-11-30/`.
 
 Earlier v1 Model B (Job A 1708100736908263424, dataset v3, 102/26/43), before
 the Nov 30 swap: tuned 38/43 = 88.4% vs base 37/43 = 86.0% on the v3 test set

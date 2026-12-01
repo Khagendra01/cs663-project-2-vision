@@ -36,7 +36,7 @@ import reportlab
 from PIL import Image as PILImage
 from reportlab.graphics.shapes import Drawing, Line, Polygon, Rect, String
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_LEFT
+from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_JUSTIFY
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import inch
@@ -182,41 +182,46 @@ CLASSES = ["sitting", "standing", "lying_down", "walking"]
 NICE = {"sitting": "sitting", "standing": "standing", "lying_down": "lying down", "walking": "walking"}
 
 # ----------------------------------------------------------------------------- fonts and styles
-FD = Path(reportlab.__file__).parent / "fonts"
-pdfmetrics.registerFont(TTFont("Vera", str(FD / "Vera.ttf")))
-pdfmetrics.registerFont(TTFont("VeraBd", str(FD / "VeraBd.ttf")))
-pdfmetrics.registerFont(TTFont("VeraIt", str(FD / "VeraIt.ttf")))
-pdfmetrics.registerFont(TTFont("VeraBI", str(FD / "VeraBI.ttf")))
-pdfmetrics.registerFontFamily("Vera", normal="Vera", bold="VeraBd", italic="VeraIt", boldItalic="VeraBI")
+# Times New Roman (macOS system copy).
+FD = Path("/System/Library/Fonts/Supplemental")
+pdfmetrics.registerFont(TTFont("TNR", str(FD / "Times New Roman.ttf")))
+pdfmetrics.registerFont(TTFont("TNR-B", str(FD / "Times New Roman Bold.ttf")))
+pdfmetrics.registerFont(TTFont("TNR-I", str(FD / "Times New Roman Italic.ttf")))
+pdfmetrics.registerFont(TTFont("TNR-BI", str(FD / "Times New Roman Bold Italic.ttf")))
+pdfmetrics.registerFontFamily("TNR", normal="TNR", bold="TNR-B", italic="TNR-I", boldItalic="TNR-BI")
 
-INK = colors.HexColor("#1d2733")
-MUTED = colors.HexColor("#5a6573")
-ACCENT = colors.HexColor("#1f4e79")
-ACCENT_L = colors.HexColor("#e8eef5")
-RULE = colors.HexColor("#c9d2dc")
-ZEBRA = colors.HexColor("#f5f7fa")
-NOTE_BG = colors.HexColor("#fff7e6")
-NOTE_BD = colors.HexColor("#e0b252")
-PHONE_C = colors.HexColor("#e3eefa")
-PHONE_B = colors.HexColor("#2f6db3")
-CLOUD_C = colors.HexColor("#eef7ea")
-CLOUD_B = colors.HexColor("#4b8b3b")
+# Black text and rules on white; no other colours.
+INK = colors.black
+MUTED = colors.black
+ACCENT = colors.black
+ACCENT_L = colors.white
+RULE = colors.black
+ZEBRA = colors.white
+NOTE_BG = colors.white
+NOTE_BD = colors.black
+PHONE_C = colors.white
+PHONE_B = colors.black
+CLOUD_C = colors.white
+CLOUD_B = colors.black
 
-BODY = ParagraphStyle("body", fontName="Vera", fontSize=8.8, leading=12.2, textColor=INK,
-                      spaceAfter=5)
-SMALL = ParagraphStyle("small", parent=BODY, fontSize=7.6, leading=10, spaceAfter=3)
-BUL = ParagraphStyle("bul", parent=BODY, leftIndent=11, bulletIndent=2, spaceAfter=2.5)
-CAP = ParagraphStyle("cap", parent=BODY, fontSize=7.6, leading=9.8, textColor=MUTED,
-                     spaceBefore=3, spaceAfter=9)
-H1 = ParagraphStyle("h1", fontName="VeraBd", fontSize=14, leading=18, textColor=ACCENT,
-                    spaceBefore=4, spaceAfter=7, keepWithNext=1)
-H2 = ParagraphStyle("h2", fontName="VeraBd", fontSize=10.4, leading=13.5, textColor=INK,
-                    spaceBefore=8, spaceAfter=4, keepWithNext=1)
-TC = ParagraphStyle("tc", fontName="Vera", fontSize=7.3, leading=9.1, textColor=INK)
-TH = ParagraphStyle("th", parent=TC, fontName="VeraBd", textColor=colors.white)
-CODE = ParagraphStyle("code", fontName="Courier", fontSize=7.2, leading=9, textColor=INK)
+# Body text is 11 pt Times New Roman at 1.5 line spacing (leading = 1.5 x font size).
+BODY = ParagraphStyle("body", fontName="TNR", fontSize=11, leading=16.5, textColor=INK,
+                      spaceAfter=8, alignment=TA_JUSTIFY)
+SMALL = ParagraphStyle("small", parent=BODY, fontSize=10, leading=15, spaceAfter=6)
+BUL = ParagraphStyle("bul", parent=BODY, leftIndent=16, bulletIndent=4, spaceAfter=4)
+CAP = ParagraphStyle("cap", parent=BODY, fontSize=10, leading=15, textColor=MUTED,
+                     spaceBefore=4, spaceAfter=12, alignment=TA_LEFT)
+H1 = ParagraphStyle("h1", fontName="TNR-B", fontSize=16, leading=24, textColor=ACCENT,
+                    spaceBefore=6, spaceAfter=8, keepWithNext=1)
+H2 = ParagraphStyle("h2", fontName="TNR-B", fontSize=12.5, leading=18.75, textColor=INK,
+                    spaceBefore=10, spaceAfter=4, keepWithNext=1)
+# Tables stay a little tighter (1.25) so wide tables remain readable.
+TC = ParagraphStyle("tc", fontName="TNR", fontSize=9.5, leading=11.9, textColor=INK)
+TH = ParagraphStyle("th", parent=TC, fontName="TNR-B", textColor=INK)
+CODE = ParagraphStyle("code", fontName="Courier", fontSize=8.5, leading=12.75, textColor=INK)
 
-TEXT_W = letter[0] - 2 * 0.85 * inch
+MARGIN = 1.0 * inch
+TEXT_W = letter[0] - 2 * MARGIN
 
 
 def sym(s):
@@ -276,11 +281,11 @@ def table(rows, widths, caption=None, header=True, font=None, zebra=True, raw=Fa
         cmds = [("VALIGN", (0, 0), (-1, -1), "TOP"),
                 ("LINEBELOW", (0, 0), (-1, -1), 0.4, RULE),
                 ("BOX", (0, 0), (-1, -1), 0.6, RULE),
-                ("LEFTPADDING", (0, 0), (-1, -1), 3.5), ("RIGHTPADDING", (0, 0), (-1, -1), 3.5),
-                ("TOPPADDING", (0, 0), (-1, -1), 2.2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.6)]
+                ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+                ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5)]
         if header and first == 0:
-            cmds += [("BACKGROUND", (0, 0), (-1, 0), ACCENT)]
-        if zebra:
+            cmds += [("LINEBELOW", (0, 0), (-1, 0), 1.0, INK)]
+        if False and zebra:  # no shaded rows: black on white only
             for k in range(len(part)):
                 i = first + k
                 if (header and i == 0):
@@ -302,18 +307,18 @@ def table(rows, widths, caption=None, header=True, font=None, zebra=True, raw=Fa
 
 
 def note(text):
-    t = Table([[P(text, ParagraphStyle("n", parent=BODY, fontSize=8.2, leading=11, spaceAfter=0))]],
+    t = Table([[P(text, ParagraphStyle("n", parent=BODY, fontSize=10.5, leading=15.75, spaceAfter=0))]],
               colWidths=[TEXT_W])
     t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), NOTE_BG),
-                           ("LINEBEFORE", (0, 0), (0, -1), 2.5, NOTE_BD),
+                           ("BOX", (0, 0), (-1, -1), 0.6, NOTE_BD),
                            ("LEFTPADDING", (0, 0), (-1, -1), 7), ("RIGHTPADDING", (0, 0), (-1, -1), 7),
                            ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
-    return [t, Spacer(1, 7)]
+    return [t, Spacer(1, 10)]
 
 
 def code(text):
     t = Table([[XPreformatted(text, CODE)]], colWidths=[TEXT_W])
-    t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f3f4f6")),
+    t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.white),
                            ("BOX", (0, 0), (-1, -1), 0.4, RULE),
                            ("LEFTPADDING", (0, 0), (-1, -1), 6), ("TOPPADDING", (0, 0), (-1, -1), 4),
                            ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
@@ -332,7 +337,7 @@ def img(path, width=None, height=None, crop=None):
         path = cp
     w, h = PILImage.open(path).size
     if width is not None:
-        W = width * inch
+        W = min(width * inch, TEXT_W)
         H = W * h / w
     else:
         H = height * inch
@@ -357,7 +362,7 @@ def stacked(path, bands, total_h=None, gap=10):
         y = 0
         for i, p in enumerate(parts):
             if i:
-                im.paste((200, 205, 212), (0, y + gap // 2 - 1, src.width, y + gap // 2 + 1))
+                im.paste((0, 0, 0), (0, y + gap // 2 - 1, src.width, y + gap // 2 + 1))
                 y += gap
             im.paste(p, (0, y))
             y += p.height
@@ -398,14 +403,14 @@ def credit(fname, version=4):
 # ----------------------------------------------------------------------------- doc template
 class ReportDoc(BaseDocTemplate):
     def __init__(self, fn, **kw):
-        super().__init__(fn, pagesize=letter, leftMargin=0.85 * inch, rightMargin=0.85 * inch,
-                         topMargin=0.85 * inch, bottomMargin=0.8 * inch,
+        super().__init__(fn, pagesize=letter, leftMargin=MARGIN, rightMargin=MARGIN,
+                         topMargin=MARGIN, bottomMargin=MARGIN,
                          title="CS663 Project 2 - Dog Training Assistant - Documentation Report (Group 5)",
                          author="Group 5: Arnav Verma, Khagendra Khatri", **kw)
         fr = Frame(self.leftMargin, self.bottomMargin, self.width, self.height, id="f",
                    leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
         self.addPageTemplates([PageTemplate("title", [fr], onPage=lambda c, d: None),
-                               PageTemplate("body", [fr], onPage=self._decor)])
+                               PageTemplate("body", [fr], onPage=lambda c, d: None)])
         self._bm = 0
 
     def beforeDocument(self):
@@ -413,7 +418,7 @@ class ReportDoc(BaseDocTemplate):
 
     def _decor(self, c, d):
         c.saveState()
-        c.setFont("Vera", 7)
+        c.setFont("TNR", 7)
         c.setFillColor(MUTED)
         y = letter[1] - 0.55 * inch
         c.drawString(self.leftMargin, y, "CS663 Project 2 · Dog Training Assistant · Group 5")
@@ -448,8 +453,8 @@ class NumberedCanvas(rl_canvas.Canvas):
         n = len(self._saved)
         for st in self._saved:
             self.__dict__.update(st)
-            if self._pageNumber > 1:
-                self.setFont("Vera", 7.5)
+            if False:  # no footer or page numbers
+                self.setFont("TNR", 7.5)
                 self.setFillColor(MUTED)
                 self.drawCentredString(letter[0] / 2, 0.45 * inch, "Page %d of %d" % (self._pageNumber, n))
             super().showPage()
@@ -478,10 +483,10 @@ def arch_diagram():
     def box(x, y, w, h, fill, stroke, title, lines, tsize=7.6, lsize=6.4):
         d.add(Rect(X(x), y, X(w), h, rx=4, ry=4, fillColor=fill, strokeColor=stroke, strokeWidth=0.9))
         cy = y + h - 12
-        d.add(String(X(x + w / 2), cy, title, fontName="VeraBd", fontSize=tsize, textAnchor="middle",
+        d.add(String(X(x + w / 2), cy, title, fontName="TNR-B", fontSize=tsize, textAnchor="middle",
                      fillColor=INK))
         for i, ln in enumerate(lines):
-            d.add(String(X(x + w / 2), cy - 11 - i * 8.6, ln, fontName="Vera", fontSize=lsize,
+            d.add(String(X(x + w / 2), cy - 11 - i * 8.6, ln, fontName="TNR", fontSize=lsize,
                          textAnchor="middle", fillColor=INK))
 
     def arrow(pts, dashed=False, color=INK):
@@ -501,14 +506,14 @@ def arch_diagram():
                       strokeWidth=0.3))
 
     def label(x, y, text, anchor="start", size=6.1, color=MUTED, bold=False):
-        d.add(String(X(x), y, text, fontName="VeraBd" if bold else "Vera", fontSize=size,
+        d.add(String(X(x), y, text, fontName="TNR-B" if bold else "TNR", fontSize=size,
                      textAnchor=anchor, fillColor=color))
 
     # lanes
-    d.add(Rect(X(4), 150, X(395), 146, rx=6, ry=6, fillColor=colors.HexColor("#f6f9fd"),
+    d.add(Rect(X(4), 150, X(395), 146, rx=6, ry=6, fillColor=colors.white,
                strokeColor=PHONE_B, strokeWidth=0.7, strokeDashArray=[3, 2]))
     label(10, 286, "PHONE  (on device, works offline)", bold=True, color=PHONE_B, size=6.8)
-    d.add(Rect(X(4), 6, X(395), 128, rx=6, ry=6, fillColor=colors.HexColor("#f7fbf5"),
+    d.add(Rect(X(4), 6, X(395), 128, rx=6, ry=6, fillColor=colors.white,
                strokeColor=CLOUD_B, strokeWidth=0.7, strokeDashArray=[3, 2]))
     label(10, 124, "CLOUD", bold=True, color=CLOUD_B, size=6.8)
     for i, ln in enumerate(["Cloud Run service", "cs663-gemini-service", "(Node, us-central1);", "models on Vertex AI"]):
@@ -536,7 +541,7 @@ def arch_diagram():
     for i, ln in enumerate(["(phone UI)", "", "verdict + time", "spoken cue +", "vibration", "",
                             "Model B status", "VERIFIED /", "DISPUTED /", "PARTLY /", "NOT CHECKED", "",
                             "coaching tip", "(or built-in tip)", "", "per-attempt log", "CSV + JSON"]):
-        d.add(String(X(446), 270 - i * 9.2, ln, fontName="Vera", fontSize=6.4, textAnchor="middle",
+        d.add(String(X(446), 270 - i * 9.2, ln, fontName="TNR", fontSize=6.4, textAnchor="middle",
                      fillColor=INK))
     arrow([(xs[3] + bw, by + bh / 2 + 18), (406, by + bh / 2 + 18)])
 
@@ -625,19 +630,19 @@ def build():
     S.append(P("CS663 Computer Vision · Project 2", ParagraphStyle("k", parent=BODY, fontSize=10,
                                                                   textColor=MUTED, alignment=TA_CENTER)))
     S.append(Spacer(1, 6))
-    S.append(P("Dog Training Assistant", ParagraphStyle("t", fontName="VeraBd", fontSize=28, leading=34,
+    S.append(P("Dog Training Assistant", ParagraphStyle("t", fontName="TNR-B", fontSize=28, leading=34,
                                                         textColor=ACCENT, alignment=TA_CENTER)))
-    S.append(P("Documentation Report", ParagraphStyle("t2", fontName="Vera", fontSize=15, leading=20,
+    S.append(P("Documentation Report", ParagraphStyle("t2", fontName="TNR", fontSize=15, leading=20,
                                                       textColor=INK, alignment=TA_CENTER, spaceAfter=4)))
     S.append(P("Data documentation · Model results · System documentation",
-               ParagraphStyle("t3", parent=BODY, fontSize=9.5, textColor=MUTED, alignment=TA_CENTER)))
+               ParagraphStyle("t3", parent=BODY, fontSize=11, leading=16.5, textColor=MUTED, alignment=TA_CENTER)))
     S.append(Spacer(1, 0.45 * inch))
     tp = [["Group", "Group 5"],
           ["Members", "Arnav Verma, Khagendra Khatri"],
           ["Course", "CS663 Computer Vision, Fall 2026, California State University, East Bay (Prof. Lynne Grewe)"],
           ["Date", "November 2026"],
-          ["Repository 1: mobile app + backend", f'<link href="{APP_URL}" color="#1f4e79">{APP_URL}</link>'],
-          ["Repository 2: models, data, evaluation", f'<link href="{VISION_URL}" color="#1f4e79">{VISION_URL}</link>'],
+          ["Repository 1: mobile app + backend", f'<link href="{APP_URL}" color="#000000">{APP_URL}</link>'],
+          ["Repository 2: models, data, evaluation", f'<link href="{VISION_URL}" color="#000000">{VISION_URL}</link>'],
           ["Live backend (Cloud Run)", BACKEND_URL],
           ["Demonstration video", "to be added (not recorded yet, see Section 13)"]]
     t = Table([[P(f"<b>{a}</b>", TC), P(b, TC)] for a, b in tp], colWidths=[1.95 * inch, TEXT_W - 1.95 * inch])
@@ -662,9 +667,9 @@ def build():
     # ---------------- TOC
     S.append(P("Contents", H1))
     toc = TableOfContents()
-    toc.levelStyles = [ParagraphStyle("toc0", fontName="VeraBd", fontSize=8.8, leading=11.2, leftIndent=0,
+    toc.levelStyles = [ParagraphStyle("toc0", fontName="TNR-B", fontSize=11, leading=16.5, leftIndent=0,
                                       firstLineIndent=0, spaceBefore=2.2),
-                       ParagraphStyle("toc1", fontName="Vera", fontSize=7.8, leading=9.6, leftIndent=16,
+                       ParagraphStyle("toc1", fontName="TNR", fontSize=10.5, leading=15.75, leftIndent=16,
                                       firstLineIndent=0, textColor=MUTED)]
     toc.dotsMinLevel = 0
     toc.tableStyle = TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 0),
@@ -672,7 +677,7 @@ def build():
                                  ("RIGHTPADDING", (0, 0), (-1, -1), 0)])
     S.append(P("Where the course's required items are: <b>Data documentation</b>: Section 4. "
                "<b>Model results</b> (training, validation and test results, metrics, graphs, successful and "
-               "failure examples): Sections 5-7 and 10. <b>Base vs fine-tuned Gemini</b>: Section 6.3. "
+               "failure examples): Sections 5-7 and 10. <b>Base vs fine-tuned Gemini</b>: Sections 6.3-6.4. "
                "<b>System documentation</b>: Sections 1-13, in the order the course lists them.", SMALL))
     S.append(Spacer(1, 6))
     S.append(toc)
@@ -717,6 +722,8 @@ def build():
                "offline, CPU"],
               ["Model B vs base gemini-3.5-flash (dataset v4)", "235 held-out photos",
                "tuned 210/235 = 89.4% vs base 207/235 = 88.1%", "Vertex AI, Nov 30"],
+              ["Model B v3, multimodal attempts", "15 held-out attempts (unseen videos)",
+               "tuned 13/15 = 86.7% vs base 13/15 = 86.7% (a tie)", "Vertex AI, Nov 30"],
               ["Model C offline (YOLOv8n)", "60 held-out photos / 111 clip frames",
                "dog found 81.7% / 58.6%", "offline, CPU"],
               ["Model C in the app (EfficientDet-Lite0)", "111 clip frames (rule tuned on them; not held out, "
@@ -734,7 +741,7 @@ def build():
     S += note("<b>Status, stated plainly.</b> The app is built (repository 1, main branch) and runs end to end on the "
               "Android emulator with all three models and the live backend. It has <b>not yet run on a physical "
               "phone or with a live dog</b>; that run is the demonstration video, which is not recorded yet. All "
-              "imagery is openly licensed stock, not the group's own dogs.")
+              "imagery in datasets v1-v4 is openly licensed stock, not the group's own dogs.")
 
     S += H("1.1", "Team contributions", 1)
     contrib = [["Member", "Main technical contributions", "Commits on main (app / vision), Nov 30"],
@@ -748,7 +755,7 @@ def build():
                 "5 / 3"],
                ["Khagendra Khatri",
                 "The proposal; datasets v1-v4 (collection scripts, contact-sheet checks, provenance, Vertex JSONL); Model B tuning "
-                "(Job A on v3, job v2 on v4) and the base vs tuned evaluations; the Nov 30 backend swap to v2; Model A "
+                "(v1 = Job A on dataset v3, v2 on dataset v4, v3 = the attempt-level tune on 62 of 88 YouTube attempts) and the base vs tuned evaluations; the Nov 30 backend swap to v2; Model A "
                 "training on v4; the YOLOv8n study for Model C; the Cloud Run backend; the first Android app and the "
                 "Nov 11 Python state machine and video sequence layer; the scenario corpus; TESTING.md, METHODOLOGY.md "
                 "and JOURNEY.md.",
@@ -763,7 +770,7 @@ def build():
                "READY tie-break calls (at most one every 6 s) while Model A is unsure; they can only annotate the "
                "verdict. The verdict therefore never waits on the network."))
     S.append(KeepTogether([arch_diagram(), fig_caption(label="f_arch", text=
-        "System architecture. Blue: on the phone; green: cloud. Solid arrows are the per-attempt data flow; the dashed "
+        "System architecture. Top box: on the phone; bottom box: cloud. Solid arrows are the per-attempt data flow; the dashed "
         "arrow is the optional READY tie-break. Model B's check is also passed to base Gemini so the coaching text "
         "can mention it.")]))
     S += H("2.1", "Processing steps and information passed between components", 1)
@@ -877,7 +884,7 @@ def build():
 
     # ================================================================ 4 data
     S += H("4", "Data")
-    S.append(P("All imagery is openly licensed stock from Wikimedia Commons (CC0, CC BY, CC BY-SA, public domain), "
+    S.append(P("All imagery in datasets v1-v4 is openly licensed stock from Wikimedia Commons (CC0, CC BY, CC BY-SA, public domain), "
                "credited per image in <i>provenance.json</i>. None of it shows the group's own dogs. Every candidate "
                "was looked at on a contact sheet before it got a label; titles and search results were not trusted. "
                "There are four posture classes: sitting, standing, lying down, walking."))
@@ -991,15 +998,6 @@ def build():
         "Breed, viewpoint and lighting were not balanced; dogs that are lying flat, curled up or seen from above "
         "are rarer in photos than in phone video, which shows in Model C's results (Section 7).",
     ])
-    S += H("4.5", "Synthetic scenario corpus (Model B feedback)", 1)
-    S.append(P("<i>model-b-scenarios/scenarios.jsonl</i>: 180 programmatic scenarios (<i>build_scenarios.py</i>, seed "
-               "20261110; 12 behaviour patterns × 5 commands, targets 3-30 s), each a posture label stream with a verdict "
-               "and rule-based trainer advice. Counts: SUCCESS 60 / EARLY_BREAK 80 / UNCERTAIN 40; Sit 40, Down 49, "
-               "Stand 28, Walk 31, Stay 32. Every verdict was checked by running the stream through the Nov 11 state "
-               "machine. These are synthetic text, not recordings, and are presented as such; the deployed Model B was "
-               "<b>not</b> tuned on them. Section 10.3 shows that 61 of the Sit/Down rows encode a duration rule the "
-               "app no longer uses."))
-
     # ================================================================ 5 Model A
     S += H("5", "Model A Specs: student fine-tuned MobileNetV3-Small")
     p1, p2 = METRICS["phase1"], METRICS["phase2"]
@@ -1170,7 +1168,9 @@ def build():
                "as the answer. It is not the attempt-level tune the proposal planned (command, posture timeline, 3-5 "
                "crops and a JSON verdict per training attempt), because only 6 licensed clips exist, far too few "
                "attempts to tune on. The tune was redone on Nov 29 (job v2 on dataset v4, replacing Job A on v3), again "
-               "in single-image form. The model ID matches the proposal; the tuning data does not. The sequence "
+               "in single-image form. The attempt-format tune was run separately on Nov 30 as v3 (Section 6.4), on "
+               "62 training attempts from a set of 88 cut from public YouTube videos; it tied its base model on 15 held-out attempts and is not "
+               "the model in the app. The sequence "
                "reasoning in the app comes from the state machine, and the JSON contract exists only in the runtime "
                "coaching step."))
     S += H("6.1", "Training and validation", 1)
@@ -1209,7 +1209,32 @@ def build():
                "test split (gemini-finetune/results/tuned-results.md, base-results.md). For reference, base "
                "gemini-3-flash-preview scored 40/43 = 93.0% on that same earlier v3 test; it was not re-measured on v4 "
                "and is a different base model, not the tuning base."))
-    S += H("6.4", "Successful and failure examples", 1)
+    S += H("6.4", "Multimodal fine-tune v3: whole attempts", 1)
+    S.append(P("On Nov 30 we also ran the tune the proposal actually describes: whole attempts, not single images. "
+               "The data is 88 labelled attempts from 21 public YouTube dog-training videos (22 source IDs; sit01 and stay01 are the same video) (DOWN 49, SIT 10, "
+               "STAY 29; verdicts SUCCESS 50, EARLY_BREAK 29, UNCERTAIN 9; 1,079 frames at 1 fps, 25 of them unclear). "
+               "The split is by source video, so the 15 test attempts come from videos the model never saw in training: "
+               "train 62, validation 11, test 15. The job (4661016509550690304, display name dog-training-gemini-v3) ran "
+               "1 epoch, adapter size 4, learning-rate multiplier 1.0, on 62 training examples, and finished in about "
+               "20 minutes (created 12:35 PM PT, succeeded 12:55 PM PT) for 897,573 billable tokens, about $9. "
+               "The tuned model is projects/917815040923/locations/us/models/5626755153190191104@1, served at endpoint "
+               "projects/917815040923/locations/us/endpoints/4234122521542131712. v3 is the third Model B tune, "
+               "after v1 (Job A, dataset v3) and v2 (dataset v4); it is not trained on dataset v3."))
+    v3t = [["Model", "Held-out attempts", "Correct"],
+           ["Base gemini-3.5-flash", "15 (9 SUCCESS, 6 EARLY_BREAK)", "13/15 = 86.7%"],
+           ["<b>Fine-tuned v3 (attempts)</b>", "15 (9 SUCCESS, 6 EARLY_BREAK)", "<b>13/15 = 86.7%</b>"]]
+    S.append(table(v3t, [2.0, 2.6, 1.4],
+                   "Base vs fine-tuned v3 on the same 15 held-out attempts (gemini-finetune/attempts-youtube/datasets/; "
+                   "per-attempt JSONs in gs://cs663-dog-training-dog-data/results/v3-attempt-eval-2026-11-30/)."))
+    S.append(P("It is a tie. The tuned model missed down06_attempt05 and down06_attempt06, both times calling an "
+               "EARLY_BREAK a SUCCESS; the base model missed down06_attempt03 and down06_attempt06. Both were wrong "
+               "on down06_attempt06, and the tuned model fixed the base model's down06_attempt03 error while the base "
+               "model got down06_attempt05 right. There were no errors and no retries in the eval. The app still runs "
+               "v2, not v3: v3 takes a whole attempt (many frames plus the attempt prompt) while the app's live mode "
+               "sends single frames, and a tie is no reason to risk the live demo for a swap. The honest limit is the "
+               "size of the test: 15 attempts is small, and one attempt either way is noise. SIT is thin at 10 attempts "
+               "in the whole set, and 25 of the 1,079 frames are unclear."))
+    S += H("6.5", "Successful and failure examples", 1)
     ex = [("ph_doggiebreath_lying_down_001.jpg", "true lying down → <b>\"lying down\"</b> (correct)"),
           ("ph_acabashi_standing_001.jpg", "true standing → <b>\"walking\"</b> (wrong; base also wrong)"),
           ("ph_sardaka_walking_002.jpg", "true walking → <b>\"standing\"</b> (wrong)"),
@@ -1225,8 +1250,8 @@ def build():
                "including both standing clips that defeat Model A, but its training set contains frames of all six "
                "source videos (Section 4.3), so that number does not show generalisation. The clips have not been "
                "re-run frame by frame with the v2 endpoint."))
-    S += H("6.5", "Model B at runtime", 1)
-    S.append(P(f"In the four Nov 25 emulator attempts that reached a verdict (Section 10.4; {V1_TAG}), Model B answered "
+    S += H("6.6", "Model B at runtime", 1)
+    S.append(P(f"In the four Nov 25 emulator attempts that reached a verdict (Section 10.3; {V1_TAG}), Model B answered "
                "every key frame and supported every verdict: VERIFIED 2/2, 2/2, 2/2 and 3/3, at 2.7-4.8 s per call. In "
                "the separate Nov 25 replay session shown in Figure " + ref("f_guicards") + " (also the emulator and the "
                "v1 endpoint), its five calls took 3.1-8.3 s and again agreed with both verdicts. In the constructed break "
@@ -1256,18 +1281,6 @@ def build():
           ["v4 test sample (seed 42, from the 235 test photos)", "60", "49", "<b>81.7%</b>", "0.759"],
           ["Video clip frames", "111", "65", "<b>58.6%</b>", "0.667"]]
     S.append(table(yo, [2.9, 0.8, 1.0, 1.0, 1.1], "YOLOv8n detection (model-c/results.md)."))
-    per = [["Clip", "seq01 standing", "seq02 lying", "seq03 walking", "seq04 lying", "seq05 lying", "seq06 standing"],
-           ["Detected", "12/20", "<b>3/20</b>", "16/24", "9/20", "18/20", "7/7"]]
-    S.append(table(per, [0.9, 1, 1, 1, 1, 1, 1], "YOLOv8n per clip. Photos per class: sitting 16/17, standing 10/11, walking "
-                                                 "12/16, lying down 11/16 (69%)."))
-    S.append(image_row(
-        [(img(MC / "examples" / "ex2_standing_seq01_frame007.jpg", height=1.2), "standing dog, 0.94 (seq01 frame 7)"),
-         (img(MC / "examples" / "ex3_lying_v4_yukikoko.jpg", height=1.2), "lying dog, 0.96 (v4 test photo)"),
-         (img(MC / "examples" / "ex6_FAILURE_batumi_frame010_no_detection.jpg", height=1.2),
-          "<b>failure</b>: lying dog on dark pavement, no box (seq02 frame 10)")],
-        "YOLOv8n outputs as produced (model-c/examples/): two successes and one failure. Frames from Commons videos "
-        "\"Africanis Dogs Resting In Grass\" (CC0) and \"Batumi2025dog-laying-relax\" (Vitaly Zdanevich, CC BY 4.0); photo "
-        "credit: " + credit("ph_yukikoko_lying_down_001.jpg") + ".", label="f_cex"))
     S.append(P("Failure modes, from looking at every missed frame: top-down or rotated views (seq02, a portrait video of a "
                "dog flat on dark pavement, 17/20 missed); curled dogs seen from behind (seq04 frames 10-20); extreme "
                "close-ups; dogs cut off by the frame edge; small distant dogs; and plain flicker (seq01 frame 7 found at "
@@ -1338,7 +1351,7 @@ def build():
                                        "confirm.",
                                        "The screenshot shows the limit of this: Model A reads the standing Africanis dog as "
                                        "<i>sitting 96%</i>. A confident wrong label passes the 0.65 gate, so a Stand "
-                                       "attempt with this dog never reaches READY (Section 10.4)."])]],
+                                       "attempt with this dog never reaches READY (Section 10.3)."])]],
                                  colWidths=[1.7 * inch, TEXT_W - 1.7 * inch],
                                  style=[("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]),
                            fig_caption("Failure on screen (emulator, break clip): Model A labels a standing dog sitting.",
@@ -1404,6 +1417,7 @@ def build():
                  if MODEL_A_PRETRAINED else ""),
               "model-a/metrics.json" + (", pretrained_baseline.json" if MODEL_A_PRETRAINED else "")],
              ["Model B (v2)", "235 held-out v4 photos", "89.4% vs base 88.1%", "gemini-finetune/results/v4-eval-2026-11-30/"],
+             ["Model B v3 (whole attempts)", "15 held-out attempts (unseen videos)", "86.7% vs base 86.7% (tie)", "gemini-finetune/results/v3-attempt-eval-2026-11-30/"],
              ["Model C", "60 photos / 111 frames (YOLOv8n); 111 frames (EfficientDet)", "81.7% / 58.6%; 96%", "model-c/results.md; eval/"],
              ["State machine (Java)", "21 JUnit tests", "21/21 pass", "SequenceSessionTest (repository 1)"],
              ["State machine (Python)", "42 unit tests: original 17, the 21 Java tests ported, 4 config tests", "42/42 pass",
@@ -1449,21 +1463,7 @@ def build():
     S.append(table(seq_rows_nov25(), [0.6, 1.3, 1.2, 1.32, 1.32, 1.18],
                    "Nov 25 verdicts with the app's rules (read from video_evaluation_nov25.json). Last column: every command "
                    "judged as a hold of the manifest duration."))
-    S += H("10.3", "Synthetic scenarios under the app's rules", 1)
-    mb = NOV25["model_b_scenarios"]["summary"]
-    sj = NOV25["scenarios_json"]["summary"]
-    S.append(P(f"The scenario files were not changed. The frozen Nov 11 module still reproduces all stored verdicts "
-               f"({sj['frozen_nov11_rules_reproduce_stored']}/6 and {mb['frozen_nov11_rules_reproduce_stored']}/180). Under "
-               f"the app's rules, {sj['app_rules_agree_with_stored']}/6 of <i>scenarios.json</i> and "
-               f"{mb['app_rules_agree_with_stored']}/180 of the Model B corpus agree. Every difference is a Sit or Down row and "
-               "comes from one rule, reach-then-hold: judged with every command as a hold, agreement is 6/6 and 180/180. "
-               "In the corpus, 42 EARLY_BREAK rows become SUCCESS (the dog held at least 0.6 s and the app uses no duration "
-               "for Sit/Down), 11 UNCERTAIN rows become SUCCESS (the hold was done before the dog left or the clip ended), "
-               "and 8 UNCERTAIN rows become EARLY_BREAK (the dog never settled within 3 s). Verdict counts move from "
-               "60/80/40 to 113/46/21 (SUCCESS/EARLY_BREAK/UNCERTAIN). In <i>scenarios.json</i>, the never-sits scenario "
-               "becomes EARLY_BREAK and the down-then-leaves scenario SUCCESS. Whether to regenerate the 61 Sit/Down rows "
-               "is open (Section 11.4)."))
-    S += H("10.4", "Full system on the Android emulator", 1)
+    S += H("10.3", "Full system on the Android emulator", 1)
     S.append(P("All three models, the live backend and the real UI, on the Android emulator (Apple-silicon Mac, Pixel 10 Pro "
                "system image, arm64, Android 37, 16 KB pages), with the debug replay mode feeding the project frames at "
                "their stored 2 fps. Timing rules run on clip time, so emulator slowness does not change a verdict. The five "
@@ -1479,7 +1479,7 @@ def build():
     S.append(table(fs, [1.6, 1.0, 1.0, 1.1, 0.85, 1.25], label="t_fullsys", caption=
                    "Full-system replay, one attempt per row, Nov 25 (repository 1 README §3; TESTING.md TC-11 to TC-15). "
                    "Model B is the " + V1_TAG + ". The splice joins frames of two real clips and is not a real break."))
-    S += H("10.5", "Response time", 1)
+    S += H("10.4", "Response time", 1)
     lat = [["Measurement", "Value", "Where"],
            ["On-device time per frame (Model C + Model A + crop)", "median 94, 102, 114, 149 ms; p90 128-335 ms (4 attempts)",
             "<b>Android emulator only</b>"],
@@ -1496,7 +1496,7 @@ def build():
                                          "(median 94-149 ms) on the Android emulator in 2 fps replay. The proposal's 5 fps "
                                          "rate and the live-loop latency have not been measured; the emulator's live camera "
                                          "reached only 1.1-1.6 fps, and no physical phone has been measured."))
-    S += H("10.6", "Test cases", 1)
+    S += H("10.5", "Test cases", 1)
     tc = [["#", "Case", "Expected", "Actual"],
           ["TC-01", "Model A, sitting photo", "sitting", "sitting 0.999"],
           ["TC-02", "Model A, lying down photo", "lying down", "lying down 1.000"],
@@ -1531,6 +1531,8 @@ def build():
         "<b>The fine-tuned Gemini scored 3 photos more than its base</b> (210/235 = 89.4% vs 207/235 = 88.1% on held-out "
         "v4 photos). The gain is mostly output format: the tuned model gave fewer non-answers (2 vs 8) but slightly "
         "more wrong labels (23 vs 20), so tuning taught the answer format more than it improved recognition.",
+        "<b>The multimodal attempt tune was run and tied its base:</b> v3, tuned on 62 whole attempts (from an 88-attempt YouTube set split by video), scored 13/15 = 86.7% "
+        "on 15 held-out attempts from unseen videos, the same as base Gemini. It is not in the app, which still runs the v2 single-image model.",
         "<b>The state machine refuses to guess:</b> when Model A never sees the target, the result is UNCERTAIN, not a "
         "false success or a false break.",
     ])
@@ -1552,9 +1554,11 @@ def build():
         "against its virtual scene with no dog.",
         "<b>Model A reads some standing dogs as sitting</b> (91-99% on the Africanis clip in the app), so a Stand attempt with "
         f"that dog cannot start. Its macro-F1 ({MACRO_F1:.3f}) misses the proposal's 0.80.",
-        "<b>Model B is a single-image tune.</b> It is a multimodal (image + text) supervised fine-tune of gemini-3.5-flash on "
-        "626 v4 images (1 epoch), not the attempt-level tune of the proposal, because only 6 licensed clips exist.",
-        "<b>Open data only:</b> stock images and clips, not the group's dogs; split by source, not verified dog identity. "
+        "<b>The app's Model B is a single-image tune.</b> It is a multimodal (image + text) supervised fine-tune of gemini-3.5-flash on "
+        "626 v4 images (1 epoch), not the attempt-level tune of the proposal, because only 6 licensed clips exist. The "
+        "attempt-level tune was run separately as v3 on Nov 30 (62 YouTube training attempts) and tied its base (13/15 each), so it "
+        "is not in the app, and 15 attempts is too few to call a winner.",
+        "<b>Open data only:</b> stock images and clips (and, for the v3 tune only, public YouTube clips), not the group's dogs; split by source, not verified dog identity. "
         "The six clips share source videos with the training data, so clip results are not held out.",
         "<b>Four classes, no Jump;</b> \"Undefined\" is the confidence gate, not a class.",
         "<b>EARLY_BREAK has only been shown on a constructed splice</b> and on synthetic scenarios and unit tests: no licensed "
@@ -1562,30 +1566,6 @@ def build():
         "<b>Model C may accept a cat or other pet</b> as the dog because of the widened rule.",
         "<b>Debug build only</b>, not signed for release; the cloud steps need internet.",
     ])
-    S += H("11.4", "Deviations from the proposal", 1)
-    dev = [["Proposal (updated Oct 26)", "Built", "Reason"],
-           ["Flutter app", "Native Android (Java, CameraX)", "Group decision Nov 11; the course lab app was Android"],
-           ["Model C: YOLOv8 on the phone, crops to Model A", "EfficientDet-Lite0 on the phone as a gate; YOLOv8n evaluated offline",
-            "MediaPipe ships EfficientDet for Android; Model A scored higher on whole frames (75.3% vs 68.5%)"],
-           ["Model A: 5 classes incl. Jump, Undefined", "4 classes; Undefined = softmax < 0.65", "No Jump images found"],
-           ["Model B tuned on whole attempts (command, timeline, 3-5 crops, JSON verdict)",
-            "Multimodal (image + text) single-image posture tune on v4 (626 train images, job Nov 29)",
-            "Only 6 licensed clips, too few attempts to tune on; retrained on v4 Nov 29, again single-image"],
-           ["Gemini only after the attempt", "Yes, plus an optional READY tie-break call", "Model A can be unsure at the start"],
-           ["~2,000 images, half group-collected, split by dog", "1,000 open-data images, split by source", "No group-collected dogs"],
-           ["Model A macro-F1 ≥ 0.80", f"{MACRO_F1:.3f}", "Missed; reported as measured"],
-           ["Temporal macro-F1 ≥ 0.85, false-break rate < 5%", "Attempt-level verdict counts instead", "No genuine break in the real clips"],
-           ["Median loop < 300 ms at 5 fps", "Per-frame model time (C + A + crop) 94-149 ms median, emulator, 2 fps "
-            "replay", "5 fps and the live loop not measured (emulator live camera 1.1-1.6 fps); no phone yet"],
-           ["Gemini valid JSON ≥ 95%", "valid in every emulator attempt logged (the 4 of Table " + ref("t_fullsys") +
-            " and the 2 of Figure " + ref("f_guicards") + ")", "Too few attempts to state a rate"]]
-    S.append(table(dev, [2.1, 2.4, 2.3], "Proposal vs built (JOURNEY.md and METHODOLOGY.md §9, repository 2)."))
-    S.append(P("<b>Open decisions:</b> whether to regenerate the 61 Sit/Down rows of the scenario corpus with the reach-then-hold "
-               "rule (or recast them as Stay holds, which agree 180/180). Model B was retrained on v4 on Nov 29 "
-               "(job 2177832170381377536). With the "
-               "app's rules as default, <i>sequence_evaluate.py --scenarios</i> now exits with status 1 because two stored "
-               "scenario verdicts differ (Section 10.3)."))
-
     # ================================================================ 12 reproduce
     S += H("12", "Instructions for Reproducing the System")
     S.append(P("Clone both repositories side by side (the app's evaluation scripts read the vision repository at "

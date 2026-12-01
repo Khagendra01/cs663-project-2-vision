@@ -1,0 +1,37 @@
+{
+  "attempt_id": "down03_attempt10",
+  "command": "down",
+  "source_video_url": "https://www.youtube.com/watch?v=dvha29ZZiMA",
+  "source_id": "down03",
+  "clip_path": "clips/down03_attempt10.mp4",
+  "frames": [
+    "down03_attempt10_f01.jpg",
+    "down03_attempt10_f02.jpg",
+    "down03_attempt10_f03.jpg",
+    "down03_attempt10_f04.jpg",
+    "down03_attempt10_f05.jpg",
+    "down03_attempt10_f06.jpg",
+    "down03_attempt10_f07.jpg",
+    "down03_attempt10_f08.jpg",
+    "down03_attempt10_f09.jpg",
+    "down03_attempt10_f10.jpg"
+  ],
+  "frame_postures": [
+    "walking",
+    "unclear",
+    "unclear",
+    "walking",
+    "standing",
+    "standing",
+    "standing",
+    "standing",
+    "lying down",
+    "lying down"
+  ],
+  "start_posture": "walking",
+  "target_posture": "lying down",
+  "time_to_target_s": 8,
+  "break_time_s": null,
+  "verdict": "SUCCESS",
+  "coaching_note": "Lure down to the floor as soon as the puppy stops in front of you, so it goes down instead of wandering off again."
+}

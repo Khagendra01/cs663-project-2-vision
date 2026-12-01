@@ -1,0 +1,37 @@
+{
+  "attempt_id": "sit02_attempt02",
+  "command": "sit",
+  "source_video_url": "https://www.youtube.com/watch?v=DPNz6reMVXY",
+  "source_id": "sit02",
+  "clip_path": "clips/sit02_attempt02.mp4",
+  "frames": [
+    "sit02_attempt02_f01.jpg",
+    "sit02_attempt02_f02.jpg",
+    "sit02_attempt02_f03.jpg",
+    "sit02_attempt02_f04.jpg",
+    "sit02_attempt02_f05.jpg",
+    "sit02_attempt02_f06.jpg",
+    "sit02_attempt02_f07.jpg",
+    "sit02_attempt02_f08.jpg",
+    "sit02_attempt02_f09.jpg",
+    "sit02_attempt02_f10.jpg"
+  ],
+  "frame_postures": [
+    "lying down",
+    "lying down",
+    "standing",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "standing"
+  ],
+  "start_posture": "lying down",
+  "target_posture": "sitting",
+  "time_to_target_s": 3,
+  "break_time_s": null,
+  "verdict": "SUCCESS",
+  "coaching_note": "Start the next rep from a stand so the puppy practices the full stand-to-sit instead of starting already low on the rug."
+}

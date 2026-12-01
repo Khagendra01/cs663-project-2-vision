@@ -28,6 +28,7 @@ rows are labelled.
 | Model A (MobileNetV3Small, student fine-tuned, dataset v4) | 235 held-out images | **74.9% accuracy** (176/235); val 77.7%. Pretrained (frozen ImageNet backbone, new head only): 67.7% (159/235), macro-F1 0.671 (`model-a/pretrained_baseline.md`) |
 | Model B v2 (Gemini, fine-tuned, dataset v4, deployed since Nov 30) | 235 held-out v4 images | **tuned 89.4%** (210/235) vs base gemini-3.5-flash 88.1% (207/235) |
 | Model B v1 (earlier model, dataset v3, before the Nov 30 swap) | 43 held-out v3 images | tuned 88.4% (38/43) vs base 86.0% (37/43) |
+| Model B v3 (Gemini, multimodal attempt tune, Nov 30, not in the app) | 15 held-out attempts from unseen YouTube videos | tuned 13/15 = 86.7% vs base 13/15 = 86.7% (tie) |
 | Model C+ offline study (YOLOv8n, COCO pretrained; not the app's detector) | 60 held-out v4 photos | dog detected in **81.7%** (49/60) |
 | Model C+ offline study (YOLOv8n) | 111 video-sequence frames | dog detected in **58.6%** (65/111) |
 | Temporal layer (state machine) | 42 Python unit tests (app rules, incl. the 21 app tests ported) + 21 Java tests in the app | **42/42 and 21/21 pass** |
@@ -96,8 +97,11 @@ on every frame at 1 fps (~3.5 s per call with the v1 model, measured in the Nov
 frames after the verdict (VERIFIED / DISPUTED / PARTLY CHECKED / NOT CHECKED) and
 is asked to break a READY tie when Model A has been unsure for 2 s (at most
 once every 6 s).
-The tuning is still single-image posture classification, not the attempt-level
-multimodal format in proposal Section 7 (issue #6).
+The deployed v2 tuning is still single-image posture classification, not the
+attempt-level multimodal format in proposal Section 7 (issue #6). That format was
+tuned separately on Nov 30 as v3 (62 YouTube attempts, job 4661016509550690304)
+and tied base gemini-3.5-flash at 13/15 on 15 held-out attempts, so the app
+keeps v2 (METHODOLOGY.md Section 4).
 The Model B sequence-advice corpus (180 synthetic scenarios, every verdict
 machine-checked against the state machine) is in
 `gemini-finetune/model-b-scenarios/`.

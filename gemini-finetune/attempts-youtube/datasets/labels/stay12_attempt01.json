@@ -1,0 +1,35 @@
+{
+  "attempt_id": "stay12_attempt01",
+  "command": "stay",
+  "source_video_url": "https://www.youtube.com/watch?v=vYRlD8uB1yg",
+  "source_id": "stay12",
+  "clip_path": "clips/stay12_attempt01.mp4",
+  "frames": [
+    "stay12_attempt01_f01.jpg",
+    "stay12_attempt01_f02.jpg",
+    "stay12_attempt01_f03.jpg",
+    "stay12_attempt01_f04.jpg",
+    "stay12_attempt01_f05.jpg",
+    "stay12_attempt01_f06.jpg",
+    "stay12_attempt01_f07.jpg",
+    "stay12_attempt01_f08.jpg",
+    "stay12_attempt01_f09.jpg"
+  ],
+  "frame_postures": [
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down"
+  ],
+  "start_posture": "lying down",
+  "target_posture": "lying down",
+  "time_to_target_s": 0,
+  "break_time_s": null,
+  "verdict": "SUCCESS",
+  "coaching_note": "Reward the down while the puppy is still settled so the hold stays easy for a young dog."
+}

@@ -1,0 +1,37 @@
+{
+  "attempt_id": "down03_attempt02",
+  "command": "down",
+  "source_video_url": "https://www.youtube.com/watch?v=dvha29ZZiMA",
+  "source_id": "down03",
+  "clip_path": "clips/down03_attempt02.mp4",
+  "frames": [
+    "down03_attempt02_f01.jpg",
+    "down03_attempt02_f02.jpg",
+    "down03_attempt02_f03.jpg",
+    "down03_attempt02_f04.jpg",
+    "down03_attempt02_f05.jpg",
+    "down03_attempt02_f06.jpg",
+    "down03_attempt02_f07.jpg",
+    "down03_attempt02_f08.jpg",
+    "down03_attempt02_f09.jpg",
+    "down03_attempt02_f10.jpg"
+  ],
+  "frame_postures": [
+    "lying down",
+    "walking",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "walking",
+    "walking",
+    "walking"
+  ],
+  "start_posture": "lying down",
+  "target_posture": "lying down",
+  "time_to_target_s": 0,
+  "break_time_s": 1,
+  "verdict": "EARLY_BREAK",
+  "coaching_note": "Keep the reward coming while the puppy is down so it does not pop up to chase the next treat."
+}

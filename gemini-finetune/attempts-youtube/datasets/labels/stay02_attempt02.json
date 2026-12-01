@@ -1,0 +1,35 @@
+{
+  "attempt_id": "stay02_attempt02",
+  "command": "stay",
+  "source_video_url": "https://www.youtube.com/watch?v=GAziMECDxD0",
+  "source_id": "stay02",
+  "clip_path": "clips/stay02_attempt02.mp4",
+  "frames": [
+    "stay02_attempt02_f01.jpg",
+    "stay02_attempt02_f02.jpg",
+    "stay02_attempt02_f03.jpg",
+    "stay02_attempt02_f04.jpg",
+    "stay02_attempt02_f05.jpg",
+    "stay02_attempt02_f06.jpg",
+    "stay02_attempt02_f07.jpg",
+    "stay02_attempt02_f08.jpg",
+    "stay02_attempt02_f09.jpg"
+  ],
+  "frame_postures": [
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "standing"
+  ],
+  "start_posture": "sitting",
+  "target_posture": "sitting",
+  "time_to_target_s": 0,
+  "break_time_s": null,
+  "verdict": "SUCCESS",
+  "coaching_note": "End the stay by returning to the dog and releasing it there, so getting up stays tied to your release cue."
+}

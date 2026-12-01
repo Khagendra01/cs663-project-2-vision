@@ -1,0 +1,37 @@
+{
+  "attempt_id": "down03_attempt03",
+  "command": "down",
+  "source_video_url": "https://www.youtube.com/watch?v=dvha29ZZiMA",
+  "source_id": "down03",
+  "clip_path": "clips/down03_attempt03.mp4",
+  "frames": [
+    "down03_attempt03_f01.jpg",
+    "down03_attempt03_f02.jpg",
+    "down03_attempt03_f03.jpg",
+    "down03_attempt03_f04.jpg",
+    "down03_attempt03_f05.jpg",
+    "down03_attempt03_f06.jpg",
+    "down03_attempt03_f07.jpg",
+    "down03_attempt03_f08.jpg",
+    "down03_attempt03_f09.jpg",
+    "down03_attempt03_f10.jpg"
+  ],
+  "frame_postures": [
+    "standing",
+    "standing",
+    "standing",
+    "standing",
+    "sitting",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down"
+  ],
+  "start_posture": "standing",
+  "target_posture": "lying down",
+  "time_to_target_s": 5,
+  "break_time_s": null,
+  "verdict": "SUCCESS",
+  "coaching_note": "Bring the lure down to the floor in one smooth motion so the puppy follows it into a down instead of jumping up for it."
+}

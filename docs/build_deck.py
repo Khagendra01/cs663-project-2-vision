@@ -352,6 +352,8 @@ SLIDES = [
         "Role in the app: re-checks the 2-3 decisive frames after each verdict, plus a READY tie-break when "
         "Model A is unsure. Base Gemini writes the coaching tip.",
         "Earlier v1 model (dataset v3), before the Nov 30 swap: 88.4% (38/43) vs base 86.0% (37/43).",
+        "v3, Nov 30: tuned on 62 whole attempts (frames plus prompt) from YouTube videos; 13/15 vs base 13/15 on "
+        "15 held-out attempts, a tie, so the app keeps v2.",
     ], "say": "Model B is the Gemini model we fine-tuned. It is more accurate than Model A but takes seconds per "
               "call, so it checks the verdict instead of making it."},
     {"kind": "bullets", "title": "Model C: the dog detector", "size": 17, "bullets": [
@@ -439,6 +441,7 @@ SLIDES = [
          ["Model B tuned v2 (deployed)", "same 235 photos", "89.4% (210/235)"],
          ["Model B base gemini-3.5-flash", "same 235 photos", "88.1% (207/235)"],
          ["Earlier v1 Model B (dataset v3)", "43 v3 test photos", "88.4% (38/43) vs base 86.0% (37/43)"],
+         ["Model B v3, whole attempts", "15 held-out attempts", "13/15 vs base 13/15 (tie)"],
          ["Model C on the phone (EfficientDet-Lite0)", "111 clip frames (not held out)", "dog found 96%"],
          ["Model C earlier offline study (YOLOv8n)", "60 photos / 111 frames", "81.7% / 58.6%"],
          ["Video pipeline (v1 Model B / Model A)", "6 clips (not held out)", "6/6 and 5/6 verdicts"],
@@ -464,8 +467,8 @@ SLIDES = [
         "Model A misreads some standing dogs as sitting (11 of 49 test photos); in the emulator run the Stand "
         "attempt never started.",
         "Walking is Model B's weak class: 38/62, with 20 walking photos read as standing.",
-        "Model B is a single-image (image + text) tune, not the attempt-level tune the proposal planned; only 6 "
-        "licensed clips exist.",
+        "The app's Model B is a single-image (image + text) tune. The attempt-level v3 tune (Nov 30) tied its base "
+        "at 13/15, so it is not in the app.",
         "The YOLOv8n study missed lying and curled dogs. The phone detector's accept rule was tuned on the same "
         "clip frames it is scored on.",
         "Data is stock imagery, standing is show-photo heavy, and 4 cropped copies cross the splits.",
@@ -480,7 +483,7 @@ SLIDES = [
         "Measure before choosing: the whole frame beat the detector crop for Model A (75.3% vs 68.5%).",
         "Outcome over framework: native Android, not Flutter.",
         "Splitting by uploader is not enough; check for copies across splits too.",
-        "Next, after Dec 1: the attempt-level video dataset (100 attempts, 6-8 dogs, dog-separated splits) and "
+        "Next, after Dec 1: our own attempt-level video dataset (100 attempts, 6-8 dogs, dog-separated splits) and "
         "phone testing with real dogs.",
     ], "say": "The lesson is simple: judge the attempt, not the photo. The dataset is the work after this "
               "course ends."},
@@ -491,7 +494,7 @@ SLIDES = [
      "rows": [
          ["Khagendra Khatri",
           "Proposal; dataset collection and licensing v1-v4 (1,000 images, 250/class, split by uploader); "
-          "Model B: Gemini fine-tuning (v3 Job A, then v4 job 2177832170381377536) and its evaluation; Model A "
+          "Model B: Gemini fine-tuning (v1 = Job A on dataset v3, v2 = job 2177832170381377536 on dataset v4, v3 = the attempt-level tune on 62 of 88 YouTube attempts) and their evaluation; Model A "
           "training (MobileNetV3Small, curves, TFLite export); Model C YOLOv8n study; Cloud Run backend and GCP "
           "project, including the Nov 30 swap to the v2 endpoint; first Android app (single-photo comparison, cloud Start Sequence mode, READY gate, JSON "
           "feedback contract); video sequence layer: state machine, 6 real-video sequences, 180-scenario Model B "

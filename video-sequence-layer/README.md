@@ -6,8 +6,9 @@ project at the model level. This folder is the video half.
 - Proposal §3: the app's input is "a continuous live video feed from the
   mobile device's camera"; §2: it judges a command **over time** (hold
   the posture for a target duration = success, break early = failure).
-- The classifiers (Model A / the Gemini endpoints) only ever see single
-  frames. A still image cannot show a hold, a break, or walking — a
+- The classifiers this layer uses (Model A / the v1 and v2 Gemini
+  endpoints) only ever see single frames (the separate Model B v3
+  attempt tune, METHODOLOGY.md §4, is not used here). A still image cannot show a hold, a break, or walking — a
   **sequence** can.
 - Grewe's proposal feedback (Oct 8) asked for exactly this layer:
   clarify video vs still-image, define the command interval (explicit

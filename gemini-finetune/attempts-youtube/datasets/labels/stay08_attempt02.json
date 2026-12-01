@@ -1,0 +1,41 @@
+{
+  "attempt_id": "stay08_attempt02",
+  "command": "stay",
+  "source_video_url": "https://www.youtube.com/watch?v=xGy_awTyuIw",
+  "source_id": "stay08",
+  "clip_path": "clips/stay08_attempt02.mp4",
+  "frames": [
+    "stay08_attempt02_f01.jpg",
+    "stay08_attempt02_f02.jpg",
+    "stay08_attempt02_f03.jpg",
+    "stay08_attempt02_f04.jpg",
+    "stay08_attempt02_f05.jpg",
+    "stay08_attempt02_f06.jpg",
+    "stay08_attempt02_f07.jpg",
+    "stay08_attempt02_f08.jpg",
+    "stay08_attempt02_f09.jpg",
+    "stay08_attempt02_f10.jpg",
+    "stay08_attempt02_f11.jpg",
+    "stay08_attempt02_f12.jpg"
+  ],
+  "frame_postures": [
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "walking",
+    "walking",
+    "standing",
+    "standing",
+    "standing",
+    "standing"
+  ],
+  "start_posture": "sitting",
+  "target_posture": "sitting",
+  "time_to_target_s": 0,
+  "break_time_s": 6,
+  "verdict": "EARLY_BREAK",
+  "coaching_note": "Step away only a foot or two at first and come back to reward before the dog gets up."
+}

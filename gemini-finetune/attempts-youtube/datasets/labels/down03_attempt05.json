@@ -1,0 +1,37 @@
+{
+  "attempt_id": "down03_attempt05",
+  "command": "down",
+  "source_video_url": "https://www.youtube.com/watch?v=dvha29ZZiMA",
+  "source_id": "down03",
+  "clip_path": "clips/down03_attempt05.mp4",
+  "frames": [
+    "down03_attempt05_f01.jpg",
+    "down03_attempt05_f02.jpg",
+    "down03_attempt05_f03.jpg",
+    "down03_attempt05_f04.jpg",
+    "down03_attempt05_f05.jpg",
+    "down03_attempt05_f06.jpg",
+    "down03_attempt05_f07.jpg",
+    "down03_attempt05_f08.jpg",
+    "down03_attempt05_f09.jpg",
+    "down03_attempt05_f10.jpg"
+  ],
+  "frame_postures": [
+    "lying down",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "lying down"
+  ],
+  "start_posture": "lying down",
+  "target_posture": "lying down",
+  "time_to_target_s": 0,
+  "break_time_s": 1,
+  "verdict": "EARLY_BREAK",
+  "coaching_note": "Lure down to the floor sooner instead of letting the puppy wait in a sit, then reward the moment the elbows touch."
+}

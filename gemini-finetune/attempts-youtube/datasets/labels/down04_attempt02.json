@@ -1,0 +1,37 @@
+{
+  "attempt_id": "down04_attempt02",
+  "command": "down",
+  "source_video_url": "https://www.youtube.com/watch?v=KI10cPj7kYA",
+  "source_id": "down04",
+  "clip_path": "clips/down04_attempt02.mp4",
+  "frames": [
+    "down04_attempt02_f01.jpg",
+    "down04_attempt02_f02.jpg",
+    "down04_attempt02_f03.jpg",
+    "down04_attempt02_f04.jpg",
+    "down04_attempt02_f05.jpg",
+    "down04_attempt02_f06.jpg",
+    "down04_attempt02_f07.jpg",
+    "down04_attempt02_f08.jpg",
+    "down04_attempt02_f09.jpg",
+    "down04_attempt02_f10.jpg"
+  ],
+  "frame_postures": [
+    "unclear",
+    "unclear",
+    "unclear",
+    "sitting",
+    "sitting",
+    "sitting",
+    "lying down",
+    "lying down",
+    "lying down",
+    "sitting"
+  ],
+  "start_posture": "unclear",
+  "target_posture": "lying down",
+  "time_to_target_s": 6,
+  "break_time_s": 9,
+  "verdict": "EARLY_BREAK",
+  "coaching_note": "Reward the down while the dog is still lying, before standing up to end the rep."
+}

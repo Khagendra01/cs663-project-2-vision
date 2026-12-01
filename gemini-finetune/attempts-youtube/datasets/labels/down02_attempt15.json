@@ -1,0 +1,37 @@
+{
+  "attempt_id": "down02_attempt15",
+  "command": "down",
+  "source_video_url": "https://www.youtube.com/watch?v=ugNWDPwSxyk",
+  "source_id": "down02",
+  "clip_path": "clips/down02_attempt15.mp4",
+  "frames": [
+    "down02_attempt15_f01.jpg",
+    "down02_attempt15_f02.jpg",
+    "down02_attempt15_f03.jpg",
+    "down02_attempt15_f04.jpg",
+    "down02_attempt15_f05.jpg",
+    "down02_attempt15_f06.jpg",
+    "down02_attempt15_f07.jpg",
+    "down02_attempt15_f08.jpg",
+    "down02_attempt15_f09.jpg",
+    "down02_attempt15_f10.jpg"
+  ],
+  "frame_postures": [
+    "lying down",
+    "lying down",
+    "walking",
+    "walking",
+    "standing",
+    "sitting",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down"
+  ],
+  "start_posture": "lying down",
+  "target_posture": "lying down",
+  "time_to_target_s": 6,
+  "break_time_s": null,
+  "verdict": "SUCCESS",
+  "coaching_note": "After the dog walks back, lure it down again and reward the settle right away."
+}

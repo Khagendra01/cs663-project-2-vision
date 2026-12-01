@@ -1,0 +1,39 @@
+{
+  "attempt_id": "sit07_attempt02",
+  "command": "sit",
+  "source_video_url": "https://www.youtube.com/watch?v=XyHtBF5b_fA",
+  "source_id": "sit07",
+  "clip_path": "clips/sit07_attempt02.mp4",
+  "frames": [
+    "sit07_attempt02_f01.jpg",
+    "sit07_attempt02_f02.jpg",
+    "sit07_attempt02_f03.jpg",
+    "sit07_attempt02_f04.jpg",
+    "sit07_attempt02_f05.jpg",
+    "sit07_attempt02_f06.jpg",
+    "sit07_attempt02_f07.jpg",
+    "sit07_attempt02_f08.jpg",
+    "sit07_attempt02_f09.jpg",
+    "sit07_attempt02_f10.jpg",
+    "sit07_attempt02_f11.jpg"
+  ],
+  "frame_postures": [
+    "sitting",
+    "walking",
+    "standing",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting"
+  ],
+  "start_posture": "sitting",
+  "target_posture": "sitting",
+  "time_to_target_s": 0,
+  "break_time_s": 1,
+  "verdict": "EARLY_BREAK",
+  "coaching_note": "Hold the lure still and wait for the dog to settle back into the sit instead of letting it wander off toward the gate."
+}

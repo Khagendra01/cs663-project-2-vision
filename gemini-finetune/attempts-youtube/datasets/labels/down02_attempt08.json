@@ -1,0 +1,41 @@
+{
+  "attempt_id": "down02_attempt08",
+  "command": "down",
+  "source_video_url": "https://www.youtube.com/watch?v=ugNWDPwSxyk",
+  "source_id": "down02",
+  "clip_path": "clips/down02_attempt08.mp4",
+  "frames": [
+    "down02_attempt08_f01.jpg",
+    "down02_attempt08_f02.jpg",
+    "down02_attempt08_f03.jpg",
+    "down02_attempt08_f04.jpg",
+    "down02_attempt08_f05.jpg",
+    "down02_attempt08_f06.jpg",
+    "down02_attempt08_f07.jpg",
+    "down02_attempt08_f08.jpg",
+    "down02_attempt08_f09.jpg",
+    "down02_attempt08_f10.jpg",
+    "down02_attempt08_f11.jpg",
+    "down02_attempt08_f12.jpg"
+  ],
+  "frame_postures": [
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "standing",
+    "sitting",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down",
+    "lying down"
+  ],
+  "start_posture": "sitting",
+  "target_posture": "lying down",
+  "time_to_target_s": 7,
+  "break_time_s": null,
+  "verdict": "SUCCESS",
+  "coaching_note": "Good recovery after the jump-up - reward the down the moment the dog is flat."
+}

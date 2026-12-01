@@ -1,0 +1,41 @@
+{
+  "attempt_id": "stay08_attempt04",
+  "command": "stay",
+  "source_video_url": "https://www.youtube.com/watch?v=xGy_awTyuIw",
+  "source_id": "stay08",
+  "clip_path": "clips/stay08_attempt04.mp4",
+  "frames": [
+    "stay08_attempt04_f01.jpg",
+    "stay08_attempt04_f02.jpg",
+    "stay08_attempt04_f03.jpg",
+    "stay08_attempt04_f04.jpg",
+    "stay08_attempt04_f05.jpg",
+    "stay08_attempt04_f06.jpg",
+    "stay08_attempt04_f07.jpg",
+    "stay08_attempt04_f08.jpg",
+    "stay08_attempt04_f09.jpg",
+    "stay08_attempt04_f10.jpg",
+    "stay08_attempt04_f11.jpg",
+    "stay08_attempt04_f12.jpg"
+  ],
+  "frame_postures": [
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting",
+    "sitting"
+  ],
+  "start_posture": "sitting",
+  "target_posture": "sitting",
+  "time_to_target_s": 0,
+  "break_time_s": null,
+  "verdict": "SUCCESS",
+  "coaching_note": "Stretch the stay by adding one small step away before you return to reward."
+}
